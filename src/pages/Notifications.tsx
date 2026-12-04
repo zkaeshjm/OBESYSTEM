@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { Bell, CheckCheck, Megaphone, Send } from 'lucide-react';
 import { api, ApiError } from '../api/client';
 import { useAsync } from '../hooks/useAsync';
@@ -146,9 +147,25 @@ export default function Notifications() {
                 </div>
                 <div className="flex items-center gap-1.5">
                   {notification.link && (
-                    <a href={notification.link} className="rounded-full border border-gray-200 px-2.5 py-1 text-[9px] font-semibold text-gray-600 hover:bg-white">
-                      Open
-                    </a>
+                    notification.link.startsWith('http') ? (
+                      <a
+                        href={notification.link}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="rounded-full border border-gray-200 px-2.5 py-1 text-[9px] font-semibold text-gray-600 hover:bg-white"
+                      >
+                        Open
+                      </a>
+                    ) : (
+                      // Internal notification links are SPA routes; a plain <a>
+                      // would force a full page reload and lose the session view.
+                      <Link
+                        to={notification.link}
+                        className="rounded-full border border-gray-200 px-2.5 py-1 text-[9px] font-semibold text-gray-600 hover:bg-white"
+                      >
+                        Open
+                      </Link>
+                    )
                   )}
                   {!notification.readAt && (
                     <Button size="sm" variant="secondary" onClick={() => void markRead(notification.id)}>Mark read</Button>

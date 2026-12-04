@@ -30,7 +30,19 @@ const loginSchema = z.object({
 const MAX_FAILED_LOGINS = 5;
 const LOCK_MINUTES = 15;
 
-function publicUser(user: User) {
+type UserWithStudentProfile = User & {
+  studentProfile?: {
+    id: string;
+    rollNo: string;
+    batch: string | null;
+    program: { id: string; code: string; name: string };
+  } | null;
+};
+
+// Student accounts carry a second identity (roll number and programme). It is
+// returned on every session endpoint so the UI can render the correct profile
+// immediately after sign-in, not only after a later /auth/me call.
+function publicUser(user: UserWithStudentProfile) {
   return {
     id: user.id,
     email: user.email,
@@ -41,8 +53,16 @@ function publicUser(user: User) {
     phone: user.phone,
     isActive: user.isActive,
     lastLoginAt: user.lastLoginAt,
+    studentProfile: user.studentProfile ?? null,
   };
 }
+
+const studentProfileSelect = {
+  id: true,
+  rollNo: true,
+  batch: true,
+  program: { select: { id: true, code: true, name: true } },
+} as const;
 
 function permissionsFor(role: User['role']) {
   return {
@@ -136,6 +156,7 @@ router.post(
     const fresh = await prisma.user.update({
       where: { id: user.id },
       data: { failedLoginCount: 0, lockedUntil: null, lastLoginAt: new Date() },
+      include: { studentProfile: { select: studentProfileSelect } },
     });
     const session = await issueSession(fresh, {
       userAgent: req.get('user-agent'),
@@ -165,7 +186,7 @@ router.post(
 
     const stored = await prisma.refreshToken.findUnique({
       where: { tokenHash: hashRefreshToken(token) },
-      include: { user: true },
+      include: { user: { include: { studentProfile: { select: studentProfileSelect } } } },
     });
     if (!stored || stored.revokedAt || stored.expiresAt < new Date() || !stored.user.isActive) {
       clearRefreshCookie(res);

@@ -55,7 +55,7 @@ export default function OfferingDetail() {
   const [assessmentOpen, setAssessmentOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [runsOpen, setRunsOpen] = useState(false);
-  const [settings, setSettings] = useState<{ status: 'PLANNED' | 'ACTIVE' | 'COMPLETED' | 'ARCHIVED'; sectionName: string; reportingPeriod: string }>({ status: 'ACTIVE', sectionName: '', reportingPeriod: '' });
+  const [settings, setSettings] = useState<{ status: 'PLANNED' | 'ACTIVE' | 'COMPLETED' | 'ARCHIVED'; sectionName: string; reportingPeriod: string; tutorId: string }>({ status: 'ACTIVE', sectionName: '', reportingPeriod: '', tutorId: '' });
   const [tutors, setTutors] = useState<User[]>([]);
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -95,6 +95,7 @@ export default function OfferingDetail() {
       status: current.status,
       sectionName: current.sectionName,
       reportingPeriod: current.reportingPeriod ?? '',
+      tutorId: current.tutorId,
     });
     setFormError('');
     setSettingsOpen(true);
@@ -116,6 +117,9 @@ export default function OfferingDetail() {
         status: settings.status,
         sectionName: settings.sectionName,
         reportingPeriod: settings.reportingPeriod || null,
+        // Only administrators may reassign the tutor; PATCH /offerings/:id is
+        // admin-only, so tutors never send this field.
+        ...(user?.role === 'ADMIN' ? { tutorId: settings.tutorId } : {}),
       });
       toast('Offering updated.');
       setSettingsOpen(false);
@@ -221,15 +225,15 @@ export default function OfferingDetail() {
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge status={offering.status} />
+            {user?.role === 'ADMIN' && (
+              <Button variant="secondary" size="sm" onClick={() => void openSettings()}>
+                <Settings2 size={13} /> Manage
+              </Button>
+            )}
             {isManager && (
-              <>
-                <Button variant="secondary" size="sm" onClick={() => void openSettings()}>
-                  <Settings2 size={13} /> Manage
-                </Button>
-                <Button size="sm" onClick={() => void compute()} loading={saving}>
-                  <Play size={13} /> Calculate attainment
-                </Button>
-              </>
+              <Button size="sm" onClick={() => void compute()} loading={saving}>
+                <Play size={13} /> Calculate attainment
+              </Button>
             )}
             {user?.role === 'ADMIN' && (
               <Button variant="secondary" size="sm" onClick={() => setEnrollOpen(true)}>
@@ -369,7 +373,7 @@ export default function OfferingDetail() {
           <CardHeader
             title="Course learning outcomes"
             description={isManager ? 'CLO definitions are shared by every offering of this course.' : 'Approved learning outcomes published for this course.'}
-            action={<Link to={`/courses/${offering.course.id}`}><Button size="sm" variant="secondary">Open CLO workspace</Button></Link>}
+            action={isManager ? <Link to={`/courses/${offering.course.id}`}><Button size="sm" variant="secondary">Open CLO workspace</Button></Link> : undefined}
           />
           {clos.length === 0 ? (
             <EmptyState title="No approved CLOs" description="Author and approve CLOs before mapping assessments." icon={<Target size={20} />} />
@@ -541,11 +545,20 @@ export default function OfferingDetail() {
           <Field label="Reporting period" htmlFor="manage-period">
             <Input id="manage-period" value={settings.reportingPeriod} onChange={(event) => setSettings({ ...settings, reportingPeriod: event.target.value })} />
           </Field>
-          {user?.role === 'ADMIN' && tutors.length > 0 && (
-            <p className="rounded-xl bg-gray-50 p-2.5 text-[9px] text-gray-500">
-              Tutor reassignment is audited. Use the offering list and administrator account for institutional controls; this build keeps
-              the assigned tutor stable once evidence exists.
-            </p>
+          {user?.role === 'ADMIN' && (
+            <Field label="Assigned tutor" htmlFor="manage-tutor">
+              <Select id="manage-tutor" value={settings.tutorId} onChange={(event) => setSettings({ ...settings, tutorId: event.target.value })}>
+                {tutors.length === 0 && <option value={settings.tutorId}>Loading tutors…</option>}
+                {tutors.map((tutor) => (
+                  <option key={tutor.id} value={tutor.id}>
+                    {tutor.name} — {tutor.email}
+                  </option>
+                ))}
+              </Select>
+              <p className="mt-1 text-[9px] text-gray-400">
+                Reassignment is audited and notifies both the outgoing and incoming tutor.
+              </p>
+            </Field>
           )}
           {formError && <p role="alert" className="rounded-xl bg-rose-50 p-2.5 text-[11px] font-medium text-rose-700">{formError}</p>}
         </div>

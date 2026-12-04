@@ -13,6 +13,20 @@ interface AuthState {
 
 const AuthContext = createContext<AuthState | null>(null);
 
+// React StrictMode invokes effects twice in development, so a page load can
+// issue two refresh calls at once. The server rotates the refresh token on
+// every call: the first request rotates the cookie, and the second presents
+// the now-revoked token, clears the cookie and drops the session. Share a
+// single in-flight request so concurrent callers rotate exactly once.
+let refreshInFlight: ReturnType<typeof api.refresh> | null = null;
+
+function refreshSession() {
+  refreshInFlight ??= api.refresh().finally(() => {
+    refreshInFlight = null;
+  });
+  return refreshInFlight;
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [permissions, setPermissions] = useState<Permissions | null>(null);
@@ -20,8 +34,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
-    api
-      .refresh()
+    refreshSession()
       .then((response) => {
         if (!active) return;
         setAccessToken(response.data.accessToken);

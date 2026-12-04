@@ -46,6 +46,22 @@ test.describe('authentication', () => {
     await expect(page.getByLabel('Official email')).toBeVisible();
   });
 
+  test('keeps the session alive across repeated hard reloads without invalidating the rotating refresh token', async ({ page }) => {
+    await login(page, STUDENT);
+
+    // Each reload rotates the refresh token. Concurrent refreshes (React
+    // StrictMode double-invokes effects in development) must not race and
+    // revoke the cookie, so the session has to survive several reloads.
+    for (let index = 0; index < 6; index += 1) {
+      await page.reload();
+      await expect(page.getByRole('heading', { name: /welcome/i })).toBeVisible();
+    }
+
+    await page.goto('/profile');
+    await expect(page.getByRole('heading', { name: 'Student profile' })).toBeVisible();
+    await expect(page.getByText('Roll number')).toBeVisible();
+  });
+
   test('keeps the session alive across a full page reload and ends it on sign out', async ({ page }) => {
     await login(page, TUTOR);
 

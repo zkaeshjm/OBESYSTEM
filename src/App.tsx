@@ -71,6 +71,8 @@ export default function App() {
         <Route path="/courses/:id" element={<RoleRoute roles={['ADMIN', 'TUTOR']}><CourseDetail /></RoleRoute>} />
         <Route path="/offerings" element={<Offerings />} />
         <Route path="/offerings/:id" element={<OfferingDetail />} />
+        {/* Legacy bookmark: the assessment list lives inside each offering. */}
+        <Route path="/assessments" element={<Navigate to="/offerings" replace />} />
         <Route path="/assessments/:id" element={<AssessmentDetail />} />
         <Route path="/plos" element={<RoleRoute roles={['ADMIN', 'TUTOR']}><PLOs /></RoleRoute>} />
         <Route path="/plos/:id" element={<RoleRoute roles={['ADMIN', 'TUTOR', 'STUDENT']}><PloDrillDown /></RoleRoute>} />

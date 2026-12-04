@@ -314,6 +314,27 @@ describe('admin panel: user and student management', () => {
     expect(tutorRoster.body.data.some((row: { rollNo: string }) => row.rollNo === 'BSSE-001')).toBe(false);
   });
 
+  it('composes the offering filter with tutor scoping instead of overwriting it', async () => {
+    const scenario = await createScenario();
+
+    // A tutor asking for another tutor's section must receive an empty roster,
+    // not that section's students. Previously the tutor scope replaced the
+    // offeringId predicate, leaking the other section's enrolment.
+    const foreign = await request(app)
+      .get(`/api/v1/students?offeringId=${scenario.otherOffering.id}`)
+      .set(auth(tokenFor(scenario.tutor)));
+    expect(foreign.status).toBe(200);
+    expect(foreign.body.data).toHaveLength(0);
+
+    // Their own section still resolves through the same composed filter.
+    const own = await request(app)
+      .get(`/api/v1/students?offeringId=${scenario.offering.id}`)
+      .set(auth(tokenFor(scenario.tutor)));
+    expect(own.status).toBe(200);
+    expect(own.body.data).toHaveLength(5);
+    expect(own.body.data.every((row: { rollNo: string }) => row.rollNo.startsWith('BSCS-'))).toBe(true);
+  });
+
   it('revokes active sessions on administrative password reset and audits the action', async () => {
     const scenario = await createScenario();
 

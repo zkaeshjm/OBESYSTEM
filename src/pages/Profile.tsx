@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { BadgeCheck, Building2, KeyRound, Mail, ShieldCheck, UserCircle2 } from 'lucide-react';
+import { BadgeCheck, Building2, GraduationCap, KeyRound, Mail, ShieldCheck, UserCircle2 } from 'lucide-react';
 import { api, ApiError } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -101,20 +101,54 @@ export default function Profile() {
                 <dd className="font-semibold text-gray-800">{user.email}</dd>
               </div>
             </div>
-            <div className="flex items-start gap-2">
-              <Building2 size={13} className="mt-0.5 text-gray-400" />
-              <div>
-                <dt className="text-[9px] uppercase tracking-[0.12em] text-gray-400">Department</dt>
-                <dd className="font-semibold text-gray-800">{user.department?.name ?? '—'}</dd>
-              </div>
-            </div>
-            <div className="flex items-start gap-2">
-              <ShieldCheck size={13} className="mt-0.5 text-gray-400" />
-              <div>
-                <dt className="text-[9px] uppercase tracking-[0.12em] text-gray-400">Employee number</dt>
-                <dd className="font-semibold text-gray-800">{user.employeeNo ?? 'Not recorded'}</dd>
-              </div>
-            </div>
+            {user.role === 'STUDENT' ? (
+              <>
+                <div className="flex items-start gap-2">
+                  <GraduationCap size={13} className="mt-0.5 text-gray-400" />
+                  <div>
+                    <dt className="text-[9px] uppercase tracking-[0.12em] text-gray-400">Roll number</dt>
+                    <dd className="font-mono font-semibold text-gray-800">
+                      {user.studentProfile?.rollNo ?? 'Not linked'}
+                    </dd>
+                  </div>
+                </div>
+                <div className="flex items-start gap-2">
+                  <Building2 size={13} className="mt-0.5 text-gray-400" />
+                  <div>
+                    <dt className="text-[9px] uppercase tracking-[0.12em] text-gray-400">Programme</dt>
+                    <dd className="font-semibold text-gray-800">
+                      {user.studentProfile?.program
+                        ? `${user.studentProfile.program.code} — ${user.studentProfile.program.name}`
+                        : 'Not assigned'}
+                    </dd>
+                  </div>
+                </div>
+                <div className="flex items-start gap-2">
+                  <ShieldCheck size={13} className="mt-0.5 text-gray-400" />
+                  <div>
+                    <dt className="text-[9px] uppercase tracking-[0.12em] text-gray-400">Batch</dt>
+                    <dd className="font-semibold text-gray-800">{user.studentProfile?.batch ?? 'Not recorded'}</dd>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="flex items-start gap-2">
+                  <Building2 size={13} className="mt-0.5 text-gray-400" />
+                  <div>
+                    <dt className="text-[9px] uppercase tracking-[0.12em] text-gray-400">Department</dt>
+                    <dd className="font-semibold text-gray-800">{user.department?.name ?? '—'}</dd>
+                  </div>
+                </div>
+                <div className="flex items-start gap-2">
+                  <ShieldCheck size={13} className="mt-0.5 text-gray-400" />
+                  <div>
+                    <dt className="text-[9px] uppercase tracking-[0.12em] text-gray-400">Employee number</dt>
+                    <dd className="font-semibold text-gray-800">{user.employeeNo ?? 'Not recorded'}</dd>
+                  </div>
+                </div>
+              </>
+            )}
           </dl>
 
           <p className="mt-4 rounded-xl bg-gray-50 p-3 text-[9px] leading-relaxed text-gray-500">

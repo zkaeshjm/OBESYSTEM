@@ -532,9 +532,20 @@ router.get(
     const programId = typeof req.query.programId === 'string' ? req.query.programId : undefined;
     const offeringId = typeof req.query.offeringId === 'string' ? req.query.offeringId : undefined;
 
+    // Compose every enrolment constraint with AND. A single `enrollments` key
+    // would let the tutor scope overwrite an explicit offeringId filter, so a
+    // tutor asking for one section could receive students from another of
+    // their sections. Both predicates must hold at the same time.
+    const enrollmentFilters: Record<string, unknown>[] = [];
+    if (offeringId) {
+      enrollmentFilters.push({ enrollments: { some: { offeringId, status: { in: ['ENROLLED', 'COMPLETED'] } } } });
+    }
+    if (req.user!.role === 'TUTOR') {
+      enrollmentFilters.push({ enrollments: { some: { offering: { tutorId: req.user!.id } } } });
+    }
+
     const where: Record<string, unknown> = {
       ...(programId ? { programId } : {}),
-      ...(offeringId ? { enrollments: { some: { offeringId, status: { in: ['ENROLLED', 'COMPLETED'] } } } } : {}),
       ...(q
         ? {
             OR: [
@@ -544,9 +555,7 @@ router.get(
             ],
           }
         : {}),
-      ...(req.user!.role === 'TUTOR'
-        ? { enrollments: { some: { offering: { tutorId: req.user!.id } } } }
-        : {}),
+      ...(enrollmentFilters.length ? { AND: enrollmentFilters } : {}),
     };
 
     const [rows, total] = await prisma.$transaction([

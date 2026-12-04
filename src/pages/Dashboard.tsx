@@ -115,6 +115,22 @@ interface DashboardData {
   }>;
 }
 
+interface StudentProgressData {
+  offerings: Array<{
+    offering: { id: string; course: { id: string; code: string; title: string }; semester: { id: string; name: string } };
+    cloScores: Array<{
+      cloId: string;
+      code: string;
+      score: number | null;
+      mastered: boolean | null;
+      masteryThreshold: number;
+      cohortAttainmentPct: number;
+      cohortStatus: AttainmentStatus;
+    }>;
+    message: string | null;
+  }>;
+}
+
 const statusColors: Record<string, string> = {
   met: '#10b981',
   atRisk: '#f59e0b',
@@ -456,7 +472,20 @@ function TutorView({ data }: { data: DashboardData }) {
   );
 }
 
-function StudentView({ data }: { data: DashboardData }) {
+function StudentView({ data, progress }: { data: DashboardData; progress?: StudentProgressData }) {
+  // Personal mastery comes from /students/me/progress, which recalculates the
+  // student's own evidence against the run's policy snapshot. The dashboard
+  // payload only carries cohort attainment, so using it here would mislabel a
+  // class average as the student's own result.
+  const personalOutcomes = (progress?.offerings ?? []).flatMap((entry) =>
+    entry.cloScores.map((clo) => ({
+      ...clo,
+      course: entry.offering.course.code,
+      offeringId: entry.offering.id,
+    }))
+  );
+  const progressMessage = progress?.offerings.find((entry) => entry.message)?.message;
+
   return (
     <div className="space-y-5">
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -502,26 +531,36 @@ function StudentView({ data }: { data: DashboardData }) {
         </Card>
 
         <Card>
-          <CardHeader title="Learning progress" description="Your CLO mastery from published evidence" action={<Link to="/reports" className="text-[10px] font-semibold text-gray-500 hover:text-gray-900">Reports</Link>} />
-          {!data.cloScores?.length ? (
-            <EmptyState title="No published outcome data" description="Progress appears after your tutor publishes results and attainment is calculated." icon={<Target size={20} />} />
+          <CardHeader title="Your CLO mastery" description="Your own published evidence, with cohort attainment for context" action={<Link to="/reports" className="text-[10px] font-semibold text-gray-500 hover:text-gray-900">Reports</Link>} />
+          {personalOutcomes.length === 0 ? (
+            <EmptyState
+              title="No published outcome data"
+              description={progressMessage ?? 'Progress appears after your tutor publishes results and attainment is calculated.'}
+              icon={<Target size={20} />}
+            />
           ) : (
             <ul className="max-h-80 divide-y divide-gray-50 overflow-y-auto">
-              {data.cloScores.map((clo, index) => (
-                <li key={`${clo.offeringId}-${clo.cloCode}-${index}`} className="px-4 py-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-[11px] font-semibold text-gray-800">
-                      {clo.cloCode} <span className="font-normal text-gray-400">· {clo.course}</span>
+              {personalOutcomes.map((clo, index) => {
+                const personalStatus: AttainmentStatus =
+                  clo.score == null ? 'INSUFFICIENT_DATA' : clo.mastered ? 'MET' : 'NOT_MET';
+                return (
+                  <li key={`${clo.offeringId}-${clo.cloId}-${index}`} className="px-4 py-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-[11px] font-semibold text-gray-800">
+                        {clo.code} <span className="font-normal text-gray-400">· {clo.course}</span>
+                      </p>
+                      <StatusBadge status={personalStatus} />
+                    </div>
+                    <div className="mt-2 flex items-center gap-2">
+                      <ProgressBar value={clo.score ?? 0} tone={personalStatus === 'MET' ? 'green' : personalStatus === 'NOT_MET' ? 'red' : 'amber'} />
+                      <span className="w-12 text-right text-[9px] font-semibold text-gray-600">{formatPct(clo.score)}</span>
+                    </div>
+                    <p className="mt-1 text-[9px] text-gray-400">
+                      Mastery target {formatPct(clo.masteryThreshold)} · cohort attainment {formatPct(clo.cohortAttainmentPct)}
                     </p>
-                    <StatusBadge status={clo.cohortStatus} />
-                  </div>
-                  <p className="mt-0.5 line-clamp-1 text-[9px] text-gray-500">{clo.description}</p>
-                  <div className="mt-2 flex items-center gap-2">
-                    <ProgressBar value={clo.cohortAttainmentPct} tone={clo.cohortStatus === 'MET' ? 'green' : clo.cohortStatus === 'AT_RISK' ? 'amber' : 'red'} />
-                    <span className="w-12 text-right text-[9px] font-semibold text-gray-600">{formatPct(clo.cohortAttainmentPct)}</span>
-                  </div>
-                </li>
-              ))}
+                  </li>
+                );
+              })}
             </ul>
           )}
         </Card>
@@ -587,7 +626,12 @@ function StudentView({ data }: { data: DashboardData }) {
 export default function Dashboard() {
   const { user } = useAuth();
   const { data, loading, error, reload } = useAsync(() => api.dashboard(), []);
+  const progressQuery = useAsync(
+    () => (user?.role === 'STUDENT' ? api.progress() : Promise.resolve(null)),
+    [user?.role]
+  );
   const dashboard = data?.data as DashboardData | undefined;
+  const studentProgress = progressQuery.data?.data as StudentProgressData | undefined;
 
   return (
     <div>
@@ -613,7 +657,7 @@ export default function Dashboard() {
       ) : dashboard.role === 'TUTOR' ? (
         <TutorView data={dashboard} />
       ) : (
-        <StudentView data={dashboard} />
+        <StudentView data={dashboard} progress={studentProgress} />
       )}
     </div>
   );

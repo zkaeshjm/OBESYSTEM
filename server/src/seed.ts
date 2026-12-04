@@ -415,7 +415,7 @@ async function main() {
     include: { items: { orderBy: { position: 'asc' } } },
   });
 
-  await prisma.assessment.create({
+  const mlQuiz = await prisma.assessment.create({
     data: {
       offeringId: mlOffering.id,
       title: 'Quiz 1 — Regression Foundations',
@@ -625,7 +625,7 @@ async function main() {
         type: 'ASSESSMENT_PUBLISHED' as const,
         title: 'New assessment published',
         body: 'Quiz 1 — Regression Foundations is now available, due in three days.',
-        link: '/assessments',
+        link: `/assessments/${mlQuiz.id}`,
         deliveryStatus: 'DELIVERED' as const,
         deliveredAt: new Date(),
       })),
@@ -634,7 +634,7 @@ async function main() {
         type: 'GRADE_PUBLISHED' as const,
         title: 'Results published',
         body: 'Your results and feedback for Applied Machine Learning Project are available.',
-        link: '/assessments',
+        link: `/assessments/${mlProject.id}`,
         deliveryStatus: 'DELIVERED' as const,
         deliveredAt: new Date(),
       })),
