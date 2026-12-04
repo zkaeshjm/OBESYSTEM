@@ -174,4 +174,64 @@ describe('self-service registration with administrator approval', () => {
       .send({ email: 'hamza.ali@student.uiit.edu.pk', password: TEST_PASSWORD });
     expect(login.status).toBe(401); // approved student keeps the password they chose
   });
+
+  it('lets only one of two simultaneous approvals create the account', async () => {
+    const scenario = await createScenario();
+    const department = await prisma.department.create({ data: { name: 'Computing', code: 'CMP' } });
+    await request(app)
+      .post('/api/v1/auth/register')
+      .send(await registrationPayload({ departmentId: department.id }));
+    const pending = await prisma.registrationRequest.findFirstOrThrow();
+    const auth = { Authorization: `Bearer ${tokenFor(scenario.admin)}` };
+
+    // Two requests genuinely interleave on the real database. The atomic
+    // status claim must let exactly one transaction commit.
+    const [first, second] = await Promise.allSettled([
+      request(app).post(`/api/v1/registration-requests/${pending.id}/approve`).set(auth),
+      request(app).post(`/api/v1/registration-requests/${pending.id}/approve`).set(auth),
+    ]);
+    const outcomes = [first, second]
+      .map((r) => (r.status === 'fulfilled' ? r.value.status : 500))
+      .sort();
+    expect(outcomes).toEqual([200, 409]);
+
+    expect(await prisma.user.count({ where: { email: 'sana.iqbal@uiit.edu.pk' } })).toBe(1);
+    const reviewed = await prisma.registrationRequest.findUniqueOrThrow({ where: { id: pending.id } });
+    expect(reviewed.status).toBe('APPROVED');
+    expect(reviewed.createdUserId).not.toBeNull();
+  });
+
+  it('never lets a concurrent rejection overwrite an approval', async () => {
+    const scenario = await createScenario();
+    const department = await prisma.department.create({ data: { name: 'Computing', code: 'CMP' } });
+    await request(app)
+      .post('/api/v1/auth/register')
+      .send(await registrationPayload({ departmentId: department.id }));
+    const pending = await prisma.registrationRequest.findFirstOrThrow();
+    const auth = { Authorization: `Bearer ${tokenFor(scenario.admin)}` };
+
+    const [approval, rejection] = await Promise.allSettled([
+      request(app).post(`/api/v1/registration-requests/${pending.id}/approve`).set(auth),
+      request(app)
+        .post(`/api/v1/registration-requests/${pending.id}/reject`)
+        .set(auth)
+        .send({ reason: 'Concurrent review probe' }),
+    ]);
+    const statuses = [approval, rejection].map((r) => (r.status === 'fulfilled' ? r.value.status : 500));
+    expect(statuses.filter((s) => s === 200)).toHaveLength(1);
+    expect(statuses.filter((s) => s === 409)).toHaveLength(1);
+
+    const reviewed = await prisma.registrationRequest.findUniqueOrThrow({ where: { id: pending.id } });
+    const userCount = await prisma.user.count({ where: { email: 'sana.iqbal@uiit.edu.pk' } });
+    if (reviewed.status === 'APPROVED') {
+      // Approval won: the account exists and the rejection cannot have stuck.
+      expect(userCount).toBe(1);
+      expect(reviewed.createdUserId).not.toBeNull();
+      expect(reviewed.decisionNote).toBeNull();
+    } else {
+      // Rejection won: no account may exist.
+      expect(reviewed.status).toBe('REJECTED');
+      expect(userCount).toBe(0);
+    }
+  });
 });

@@ -615,6 +615,20 @@ router.post(
     if (existingRoll) throw conflict('That roll number is already registered');
 
     const created = await prisma.$transaction(async (tx) => {
+      // Atomically claim the pending application. updateMany re-checks the
+      // status predicate under a row lock, so a concurrent approval or
+      // rejection that commits first makes this claim match zero rows and the
+      // whole transaction (including the account creation) rolls back.
+      const claim = await tx.registrationRequest.updateMany({
+        where: { id: request.id, status: 'PENDING' },
+        data: {
+          status: 'APPROVED',
+          reviewedById: req.user!.id,
+          reviewedAt: new Date(),
+          decisionNote: null,
+        },
+      });
+      if (claim.count !== 1) throw conflict('This application has already been reviewed');
       const user = await tx.user.create({
         data: {
           name: request.name,
@@ -640,13 +654,7 @@ router.post(
       });
       await tx.registrationRequest.update({
         where: { id: request.id },
-        data: {
-          status: 'APPROVED',
-          reviewedById: req.user!.id,
-          reviewedAt: new Date(),
-          createdUserId: user.id,
-          decisionNote: null,
-        },
+        data: { createdUserId: user.id },
       });
       return user;
     });
@@ -680,15 +688,23 @@ router.post(
     if (!request) throw notFound('Registration request');
     if (request.status !== 'PENDING') throw conflict('This application has already been reviewed');
 
-    const row = await prisma.registrationRequest.update({
-      where: { id },
-      data: {
-        status: 'REJECTED',
-        decisionNote: req.body.reason,
-        reviewedById: req.user!.id,
-        reviewedAt: new Date(),
-      },
-      select: registrationSelect,
+    // Claim the pending application atomically instead of check-then-update:
+    // a rejection that races an approval must never overwrite an APPROVED
+    // application (which would leave a created account with a REJECTED
+    // request), and vice versa. The predicate re-check inside updateMany
+    // makes exactly one of the concurrent operations win.
+    const row = await prisma.$transaction(async (tx) => {
+      const claimed = await tx.registrationRequest.updateMany({
+        where: { id, status: 'PENDING' },
+        data: {
+          status: 'REJECTED',
+          decisionNote: req.body.reason,
+          reviewedById: req.user!.id,
+          reviewedAt: new Date(),
+        },
+      });
+      if (claimed.count !== 1) throw conflict('This application has already been reviewed');
+      return tx.registrationRequest.findUniqueOrThrow({ where: { id }, select: registrationSelect });
     });
     await audit(req, {
       action: 'REJECT',
