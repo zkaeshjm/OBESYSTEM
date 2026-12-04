@@ -1,0 +1,108 @@
+# OBE Management System — CI verification pipeline.
+#
+# One sequential job so dependencies, the PostgreSQL service and the Prisma
+# client are provisioned exactly once and every stage reuses them. All checks
+# must pass; no step is allowed to fail softly. Only non-production secrets
+# (the test-only JWT secret and disposable database credentials baked into the
+# existing test configs) are used, so fork pull requests never need privileged
+# secrets.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify (Node 22 · PostgreSQL 18)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+
+    env:
+      # Development-style URL consumed by `prisma migrate deploy`. The test
+      # databases (obe_test, obe_e2e) are created and migrated by the existing
+      # test global-setup files, which refuse anything not named *_test.
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5433/obe?schema=public
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Use Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies (lockfile-enforced)
+        run: npm ci
+
+      # ---- Stage 1: dependency and source validation -----------------------
+      - name: Validate Prisma schema
+        run: npx prisma validate
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint (warnings are errors)
+        run: npm run lint
+
+      # ---- Stage 2: database and backend tests ------------------------------
+      - name: Apply migrations to the disposable check database
+        run: npm run db:migrate
+
+      - name: Unit tests (attainment engine)
+        run: npm run test:unit
+
+      - name: Integration / API tests (isolated obe_test database)
+        run: npm test
+
+      # ---- Stage 3: production builds ---------------------------------------
+      - name: Build server and frontend
+        run: npm run build
+
+      # ---- Stage 4: browser E2E ---------------------------------------------
+      - name: Install Playwright browser with system dependencies
+        run: npx playwright install --with-deps chromium ffmpeg
+
+      - name: Browser E2E (isolated obe_e2e database, headless)
+        run: npx playwright test
+        env:
+          PW_HEADLESS: '1'
+          PW_CHANNEL: chromium
+
+      - name: Upload Playwright report and failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-artifacts
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+          if-no-files-found: ignore
