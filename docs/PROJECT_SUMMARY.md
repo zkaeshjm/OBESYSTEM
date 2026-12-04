@@ -12,26 +12,24 @@ A full-stack, multi-user OBE platform with three roles (**Admin, Tutor, Student*
 - **Assessments & grading** — extended assessment types, questions, rubrics, item↔CLO evidence mapping, once-only submissions, late policies, publish/close lifecycle, audited regrades with full grade history.
 - **Attainment engine** — pure, versioned (`attain-v1`) deterministic CLO→PLO calculation with persisted runs, policy snapshots and one-way freeze for accreditation evidence.
 - **Reporting** — JSON / CSV (injection-safe) / PDF exports, PLO drill-down, gap analysis, improvement plans.
+- **Self-service registration** *(added by collaborator M. Ather, 2026-11-24)* — public signup form with department/programme options; applications enter a PENDING queue with no account or session created; administrators approve (transactional account + student-profile creation, audited, applicant notified) or reject with a mandatory reason.
 - **Platform** — JWT + rotating refresh-token auth, account lockout, RBAC with object-level ownership, audit log, in-app notifications, dashboards, policies versioning, profile/settings.
 
-~90 API endpoints across 12 route modules, 21 React pages, 9 additive Prisma migrations, seeded demo dataset, and a full screenshot/diagram documentation set.
+~95 API endpoints across 12 route modules, 23 React pages, 10 additive Prisma migrations, seeded demo dataset, and a full screenshot/diagram documentation set.
 
 ## Current Stage
 
-**Feature-complete and independently audited (audit date 2026-11-05).** The Administrator, Tutor and Student panels have all passed final completion verification:
+**Feature-complete and independently audited (audit date 2026-11-05); collaborator Registration Module merged (2026-12-04).**
 
-- ✅ **20/20** unit (attainment engine), **83/83** integration/API, **28/28** headed-Chrome E2E tests passing
-- ✅ Clean `typecheck`, `lint` (deny-warnings) and production build
-- ✅ One defect found and fixed during audit (enrollment could accept students with deactivated login accounts; fixed + regression-tested)
+- ✅ **20/20** unit, **94/94** integration/API (incl. 10 registration tests), **32/32** browser E2E tests — newly verified post-merge (2026-12-05, see `docs/POST_MERGE_REGISTRATION_AND_CI_REPORT.md`)
+- ✅ Registration migration applied and SQL-verified; clean `typecheck`, `lint` and production builds
+- ✅ One concurrency defect found and fixed post-merge (review approve/reject now atomically claim the application; regression-tested)
 - ✅ DB integrity scan: zero orphan/duplicate/over-mark violations
-- 🔄 A documentation & verification pass (system report, screenshots, diagrams, e2e tweaks, ~50 staged files) is ready to commit
-
-**Not yet done (explicitly out of scope so far):** CI pipeline, production deployment, non-Chromium browser coverage, external (email) notifications, file-evidence storage to object storage.
+- ✅ CI pipeline added (`.github/workflows/ci.yml`): Node 22 + PostgreSQL 18, all suites on every push/PR
 
 ## What We Will Build Next
 
-1. **CI pipeline** (immediate next step) — Node 22, isolated PostgreSQL, run unit + integration + E2E suites, typecheck, lint, build on every push.
-2. **Deployment hardening & operational readiness** — Docker Compose packaging, backup/restore drills, migration rehearsal, health/metrics, secret rotation, load testing.
+1. **Confirm the first remote CI run** on GitHub and make the check a required branch-protection gate on `main`.
+2. **Deployment hardening** — Docker Compose packaging, backup/restore drills, migration rehearsal, health/metrics, secret rotation, load testing.
 3. **Frontend performance** — route-based bundle splitting with before/after metrics.
-4. **Broader test coverage** — Firefox/WebKit, mobile widths, keyboard accessibility (WCAG).
-5. **Optional enhancements** — refresh-token family/reuse detection, tamper-evident audit verification, external notification delivery with retry semantics, evidence file uploads to S3-compatible storage, attendance/accreditation features via additive migrations.
+4. **Broader coverage & enhancements** — Firefox/WebKit, mobile widths, WCAG; refresh-token reuse detection, tamper-evident audit chain, external notifications with retries, S3 evidence uploads, attendance/accreditation features via additive migrations.

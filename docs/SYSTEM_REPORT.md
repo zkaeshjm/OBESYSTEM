@@ -575,3 +575,15 @@ npx tsx server/scripts/db-audit.ts  # read-only; uses configured development DAT
 ```
 
 The browser command defaults to headed installed Google Chrome. Integration and browser global setups manage only disposable `obe_test` and `obe_e2e`; they do not reset the development `obe` database.
+
+---
+
+## 21. Post-Merge Addendum — Registration Module & CI (2026-12-05)
+
+This addendum is **newly executed evidence** recorded after the collaborator Registration Module (M. Ather, commit `6c5c77e`) was merged on 2026-12-04. It does not modify any historical finding above; sections 1–20 remain the 2026-11-05 audit record.
+
+- The registration migration `20261124164142_registration_requests` was reviewed (purely additive), applied through `prisma migrate deploy`, and SQL-verified (10/10 migrations, all indexes/FKs present, 0 orphans/duplicates, academic rows intact).
+- One concurrency defect was found and fixed: approve/reject used check-then-update on the application status, so a rejection racing an approval could overwrite an APPROVED application. Both endpoints now claim the PENDING application atomically inside their transactions; two new regression tests race the real endpoints over real PostgreSQL.
+- Newly executed post-merge regression: **20/20 unit, 94/94 integration/API (including 10 registration tests), 32/32 browser tests** (headed Chrome locally and headless chromium in CI mode, the latter twice consecutively), clean typecheck and lint (deny-warnings), successful production builds.
+- New registration browser coverage: `e2e/registration-lifecycle.spec.ts` (lifecycle with approval and first login, rejection with mandatory reason, authorization and re-processing guards).
+- CI: `.github/workflows/ci.yml` (Node 22, PostgreSQL 18 service, isolated `obe_test`/`obe_e2e` databases, all suites, failure-only artifacts). Every CI command was executed locally; remote GitHub Actions execution status is tracked in `docs/POST_MERGE_REGISTRATION_AND_CI_REPORT.md` §11.

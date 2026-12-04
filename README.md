@@ -12,7 +12,7 @@ A comprehensive full-stack OBE management system featuring role-based access con
 ## Getting Started
 
 ### Prerequisites
-- Node.js 20.19+ (Node.js 22 LTS recommended)
+- Node.js 22 LTS (the version used for development, tests and CI)
 - npm or yarn
 
 ### Installation
@@ -60,5 +60,17 @@ The Playwright configuration defaults to headed installed Google Chrome. Integra
 and browser suites use disposable `obe_test` and `obe_e2e` databases rather than the
 development database.
 
+## Continuous Integration
+
+`.github/workflows/ci.yml` runs on every push to `main`, every pull request
+targeting `main`, and on manual dispatch. It uses Node.js 22 with a PostgreSQL 18
+service container, applies the versioned migrations to a disposable database, and
+runs — in order — schema validation, typecheck, lint, unit tests, the full
+integration/API suite, production builds, and the headless Chromium browser suite.
+Playwright reports and failure traces are uploaded as artifacts when a run fails.
+No repository or environment secrets are required.
+
 See [`docs/SYSTEM_REPORT.md`](docs/SYSTEM_REPORT.md) for the complete architecture,
-authentication, relationship, security, role-workflow and test-execution audit.
+authentication, relationship, security, role-workflow and test-execution audit, and
+[`docs/POST_MERGE_REGISTRATION_AND_CI_REPORT.md`](docs/POST_MERGE_REGISTRATION_AND_CI_REPORT.md)
+for the post-merge registration verification and CI report.
