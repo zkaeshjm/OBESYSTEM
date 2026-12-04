@@ -119,7 +119,7 @@ See §8 table — all clean with Node 22.14.0. The only build output note is the
 - Least-privilege `permissions: contents: read`; no `continue-on-error` anywhere; job timeout 40 minutes.
 - **No secrets are required or referenced** — the only credentials are the disposable `postgres:postgres` service credentials and the test-only JWT secrets already baked into the repository's test configs, so fork pull requests receive nothing privileged.
 - Third-party actions are first-party GitHub actions pinned to major versions (`actions/checkout@v4`, `actions/setup-node@v4`, `actions/upload-artifact@v4`); no untrusted actions.
-- **Remote execution:** the workflow was committed and pushed with the task (§15). Its GitHub Actions run status is to be confirmed on GitHub after push; where the run could not be observed from this environment, CI verification is **explicitly marked pending remote confirmation** — local execution of the identical commands is fully verified.
+- **Remote execution:** the workflow is committed locally, but the push is blocked by repository write permissions (§15), so **remote GitHub Actions execution is explicitly pending** — no workflow run exists on GitHub yet. Local execution of every identical CI command is fully verified (§8).
 
 ## 12. Database integrity results (newly executed)
 
@@ -148,8 +148,10 @@ See §8 table — all clean with Node 22.14.0. The only build output note is the
 
 ## 15. Git commits and push status
 
-- Local HEAD after work: commits for `test:` (registration verification + concurrency regression + E2E lifecycle) and `ci:` (pipeline) plus `docs:` (report, README, addendum, summary).
-- Push: normal push to `origin/main` (no force, no history rewrite); remote HEAD verified with `git ls-remote` after push; remote run of the CI workflow inspected via the authenticated GitHub CLI where available.
+- Local HEAD after work: four commits on `main` — `fix:` atomic registration review (+2 regression tests), `test:` registration browser workflow, `ci:` pipeline, `docs:` report/README/addendum/summary — on top of the preserved collaborator merge history. No history was rewritten and no force push was attempted.
+- **Push blocked by permissions.** `git push origin main` failed with
+  `remote: Permission to zkaeshjm/OBESYSTEM.git denied to zkaeshjm4-spec` (HTTP 403).
+  The locally authenticated GitHub CLI account (`zkaeshjm4-spec`) has read but not write access to the repository owned by `zkaeshjm`. Per the task's git-safety rules the push was abandoned without workarounds; the commits remain safe on the local `main`. A collaborator with write access must either push this branch or grant the account write permission. Remote HEAD verified unchanged at `6c5c77e`.
 
 ## 16. Remaining risks and blockers
 
@@ -159,6 +161,7 @@ See §8 table — all clean with Node 22.14.0. The only build output note is the
 
 ## 17. Exact next steps
 
-1. Observe the first remote GitHub Actions run on `main`; fix any runner-specific issue it surfaces.
-2. Require the CI check as a branch-protection gate on `main`.
-3. Proceed to deployment hardening (Docker Compose packaging, backup/restore drills, secret rotation) only after the CI gate is green on remote.
+1. **Push the four local commits** — a collaborator with write access to `zkaeshjm/OBESYSTEM` must push `main` (or grant write permission to the `zkaeshjm4-spec` account); no history rewrite is needed, a normal push suffices.
+2. Observe the first remote GitHub Actions run on `main`; fix any runner-specific issue it surfaces.
+3. Require the CI check as a branch-protection gate on `main`.
+4. Proceed to deployment hardening (Docker Compose packaging, backup/restore drills, secret rotation) only after the CI gate is green on remote.
