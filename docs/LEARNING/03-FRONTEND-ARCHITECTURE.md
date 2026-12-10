@@ -2,7 +2,7 @@
 
 ## 1. Composition root
 
-`src/main.tsx:10-21` is the frontend composition root:
+`frontend/src/main.tsx:10-21` is the frontend composition root:
 
 ```tsx
 createRoot(document.getElementById('root')!).render(
@@ -31,8 +31,8 @@ The order creates four runtime facilities:
 
 ```mermaid
 flowchart TD
-  Main[src/main.tsx] --> Router[BrowserRouter]
-  Router --> App[src/App.tsx]
+  Main[frontend/src/main.tsx] --> Router[BrowserRouter]
+  Router --> App[frontend/src/App.tsx]
   App --> Login[/login → Login]
   App --> RequireAuth[RequireAuth]
   RequireAuth --> Layout[Layout.tsx]
@@ -47,12 +47,12 @@ flowchart TD
   Outlet --> Admin[users / policies / audit]
 ```
 
-`src/App.tsx:65-85` nests authenticated routes under `RequireAuth`. `RoleRoute` is a client-side usability guard, not the security
+`frontend/src/App.tsx:65-85` nests authenticated routes under `RequireAuth`. `RoleRoute` is a client-side usability guard, not the security
 boundary: the corresponding Express endpoints enforce authorization again.
 
 ## 3. Page data lifecycle
 
-Most pages use `useAsync` (`src/hooks/useAsync.ts:4-31`):
+Most pages use `useAsync` (`frontend/src/hooks/useAsync.ts:4-31`):
 
 1. A page creates a loader such as `useAsync(() => api.course(id), [id])`.
 2. The hook increments a request version and marks `loading=true`.
@@ -65,7 +65,7 @@ This is an intentionally small server-state mechanism. There is no Redux store o
 
 ## 4. API client design
 
-`src/api/client.ts:74-110` centralizes `fetch` behavior:
+`frontend/src/api/client.ts:74-110` centralizes `fetch` behavior:
 
 - Builds `/api/v1` URLs and query strings.
 - Adds the in-memory `Authorization: Bearer ...` header.
@@ -74,12 +74,12 @@ This is an intentionally small server-state mechanism. There is no Redux store o
 - Parses the standard `{ data, meta }` or `{ error }` envelope.
 - Throws `ApiError(status, code, message, details)` so pages can show server messages.
 
-The `api` object starting at `src/api/client.ts:116` is the typed frontend endpoint catalog. `src/api/types.ts` defines the objects
+The `api` object starting at `frontend/src/api/client.ts:116` is the typed frontend endpoint catalog. `frontend/src/api/types.ts` defines the objects
 returned by those endpoints; these are TypeScript contracts, not runtime validation.
 
 ## 5. Shared UI
 
-`src/components/ui.tsx` provides visual and interaction primitives. Examples:
+`frontend/src/components/ui.tsx` provides visual and interaction primitives. Examples:
 
 - `Button` (`:21-52`) merges variants, size, loading and disabled behavior.
 - `Card`, `CardHeader`, `PageHeader` (`:55-113`) standardize page layout.

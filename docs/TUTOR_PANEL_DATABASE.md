@@ -1,8 +1,7 @@
 # Tutor Panel Database
 
-The tutor panel uses additive Prisma migrations. The original Phase 2 migration is
-`prisma/migrations/20261029130502_tutor_panel_phase2`; the gap-closure migration adds measurement-criteria versioning without
-dropping academic records.
+The database schema is defined in `backend/src/db/schema.ts` and applied with Drizzle Kit schema push. Migration files are not retained;
+schema changes are reconciled against the existing database without dropping academic records.
 
 ## Schema changes
 
@@ -57,8 +56,8 @@ Indexes: `(submissionId, createdAt)` and `itemId`.
 | `position` | `INTEGER` | Display order within the active version. |
 | `supersededAt` | `TIMESTAMP(3)` nullable | Timestamp at which this definition was replaced. |
 
-Migration `20261103110000_version_clo_measurement_criteria` removes the statement uniqueness constraint and adds the
-`(cloId, supersededAt, position)` index. Active reads filter `supersededAt IS NULL`; history reads retain every prior definition.
+The measurement-criteria schema uses the `(cloId, supersededAt, position)` index. Active reads filter `supersededAt IS NULL`;
+history reads retain every prior definition.
 
 ## Enumerations
 
@@ -68,8 +67,8 @@ Migration `20261103110000_version_clo_measurement_criteria` removes the statemen
 
 ## Invariants
 
-- No destructive migration: all changes are additive; the only other SQL is Prisma’s standard normalization of timestamp and
-  default clauses on `course_materials`, `rubric_criteria` and `submission_criterion_grades`.
+- Schema push does not drop academic records; timestamp and default clauses on `course_materials`, `rubric_criteria` and
+  `submission_criterion_grades` are maintained by the Drizzle schema and setup scripts.
 - `GradeChange` is append-only application data. Corrections overwrite `submission_item_grades` but leave the history.
 - Archived CLOs are excluded from active lists unless `includeArchived=true` is requested.
 - A CLO with assessment evidence or attainment rows cannot be archived.
@@ -84,16 +83,14 @@ Migration `20261103110000_version_clo_measurement_criteria` removes the statemen
 
 ```bash
 npm run dev:db   # PostgreSQL on port 5433
-npm run db:migrate
+npm run db:push
 npm run db:seed  # optional; never overwrites a production database
 ```
 
-For tests, the Vitest global setup applies the same migrations to the disposable `obe_test` database.
+For tests, the Vitest global setup applies the Drizzle schema to the disposable `obe_test` database.
 
 ## Verification update — 2026-11-05
 
-- No migration was added in this verification pass; all academic records and the existing additive migrations are preserved.
-- `server/tests/global-setup.ts` detected the running PostgreSQL 18.4 instance on port 5433, applied all 9 migrations to the disposable
-  `obe_test` database, and the full integration suite executed successfully (60/60 tests).
-- The Playwright setup dropped, recreated, migrated and seeded the disposable `obe_e2e` database and the 9 browser tests executed
-  successfully end to end. Neither test database shares data with the development (`obe`) database.
+- No migration files are used; the Drizzle schema is pushed to the disposable test database while academic records are preserved.
+- The test setup applies the Drizzle schema to the disposable `obe_test` database before integration tests.
+- Browser tests use a separate disposable `obe_e2e` database. Neither test database shares data with the development (`obe`) database.

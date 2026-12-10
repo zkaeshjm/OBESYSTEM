@@ -5,17 +5,17 @@ Tutor Panel module.
 
 | Module | Frontend entry | API/backend entry | Primary persistence |
 |---|---|---|---|
-| A. Tutor dashboard | `src/pages/Dashboard.tsx` | `GET /dashboard`, `server/src/routes/dashboard.ts` | offerings, submissions, runs, plans, notifications |
-| B. My courses | `src/pages/Courses.tsx`, `CourseDetail.tsx` | `/courses`, `/courses/:id` in `structure.ts` | `Course`, `Clo`, `CourseOffering` |
+| A. Tutor dashboard | `frontend/src/pages/Dashboard.tsx` | `GET /dashboard`, `backend/src/routes/dashboard.ts` | offerings, submissions, runs, plans, notifications |
+| B. My courses | `frontend/src/pages/Courses.tsx`, `CourseDetail.tsx` | `/courses`, `/courses/:id` in `structure.ts` | `Course`, `Clo`, `CourseOffering` |
 | C. CLO management | `CourseDetail.tsx` | `/clos` in `outcomes.ts` | `Clo`, `CloMeasurementCriterion`, mappings, audit |
-| D. PLO management | `src/pages/PLOs.tsx`, `PloDrillDown.tsx` | `/plos`, `/reports/plos/:id` | `Plo`, `PloAttainment`, mapping rows |
-| E. CLO/PLO mapping | `src/pages/CloPloMapping.tsx` | `/clo-plo-mappings` | `CloPloMapping` |
+| D. PLO management | `frontend/src/pages/PLOs.tsx`, `PloDrillDown.tsx` | `/plos`, `/reports/plos/:id` | `Plo`, `PloAttainment`, mapping rows |
+| E. CLO/PLO mapping | `frontend/src/pages/CloPloMapping.tsx` | `/clo-plo-mappings` | `CloPloMapping` |
 | F. Assessment management | `OfferingDetail.tsx`, `AssessmentDetail.tsx`, `AssessmentFormModal.tsx` | `/assessments` | `Assessment`, `AssessmentItem` |
 | G. Questions/rubrics | `AssessmentFormModal.tsx`, `AssessmentDetail.tsx` | nested create and grading routes | `RubricCriterion`, criterion grades |
 | H. Student roster | `OfferingDetail.tsx`, `RosterProgressPanel.tsx` | `/offerings/:id/roster-progress`, enrollments | `Enrollment`, submissions, runs |
 | I. Submissions/grading | `AssessmentDetail.tsx` | submission and grade routes | `Submission`, grades, `GradeChange` |
 | J. Attainment | `AttainmentPanel.tsx`, `OfferingDetail.tsx` | `attainment.ts`, `attainment-service.ts`, `engine.ts` | policies, runs, CLO/PLO results |
-| K. Reports | `src/pages/Reports.tsx` | `reports.ts` JSON/CSV/PDF | persisted attainment rows + audit |
+| K. Reports | `frontend/src/pages/Reports.tsx` | `reports.ts` JSON/CSV/PDF | persisted attainment rows + audit |
 | L. Improvement plans | `PlansPanel.tsx` | `plans.ts` | `ImprovementActionPlan` |
 | M. Notifications | `Layout.tsx`, `Notifications.tsx` | `notifications.ts` and `notify.ts` | `Notification` |
 | N. Profile/settings | `Profile.tsx`, `Settings.tsx` | `/auth/me`, `/auth/password` | `User`, `RefreshToken`, audit |

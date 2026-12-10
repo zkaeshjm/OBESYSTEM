@@ -4,26 +4,26 @@
 
 | Layer | Files | What it proves |
 |---|---|---|
-| Pure unit | `server/tests/engine.test.ts` | Deterministic attainment formulas, boundaries and invalid inputs |
-| Database constraints | `server/tests/constraints.test.ts` | PostgreSQL/Prisma relational invariants |
-| Authentication/RBAC | `server/tests/rbac.test.ts` | Tokens, roles, ownership and student isolation |
-| Integration workflow | `server/tests/workflow.test.ts` | Multi-step OBE lifecycle through HTTP and database |
-| Tutor integration | `server/tests/tutor-panel.test.ts` | Tutor profile, mappings, late policy, grading history, criteria, PLO, roster, exports |
-| Browser E2E | `e2e/*.spec.ts` | User-visible flows through Vite, React, Express and PostgreSQL |
+| Pure unit | `backend/tests/engine.test.ts` | Deterministic attainment formulas, boundaries and invalid inputs |
+| Database constraints | `backend/tests/constraints.test.ts` | PostgreSQL/Drizzle relational invariants |
+| Authentication/RBAC | `backend/tests/rbac.test.ts` | Tokens, roles, ownership and student isolation |
+| Integration workflow | `backend/tests/workflow.test.ts` | Multi-step OBE lifecycle through HTTP and database |
+| Tutor integration | `backend/tests/tutor-panel.test.ts` | Tutor profile, mappings, late policy, grading history, criteria, PLO, roster, exports |
+| Browser E2E | `tests/e2e/*.spec.ts` | User-visible flows through Vite, React, Express and PostgreSQL |
 
 ## 2. Test database lifecycle
 
-`server/tests/global-setup.ts` connects to PostgreSQL, creates only a database whose name ends with `_test`, and runs
-`prisma migrate deploy`. `server/tests/helpers.ts:14-43` clears child rows in foreign-key-safe order before each integration test.
+`backend/tests/global-setup.ts` connects to PostgreSQL, creates only a database whose name ends with `_test`, and runs `drizzle-kit push`.
+`backend/tests/helpers.ts` clears child rows in foreign-key-safe order before each integration test.
 `createScenario()` constructs two programmes, tutors, offerings, students, CLOs, PLOs and a policy so authorization tests have real
 cross-owner records.
 
-Playwright uses a separate `obe_e2e` database from `e2e/global-setup.ts`; it does not write to the development seed database.
+Playwright uses a separate `obe_e2e` database from `tests/e2e/global-setup.ts`; it does not write to the development seed database.
 
 ## 3. How to read an integration test
 
 Example: `tutor-panel.test.ts` creates a scenario, obtains a real signed access token with `tokenFor`, calls Supertest against
-`createApp()`, then checks both HTTP response and direct Prisma read-back. This proves API behavior plus persistence, not just response
+`createApp()`, then checks both HTTP response and direct database read-back through Drizzle. This proves API behavior plus persistence, not just response
 shape.
 
 The most important assertions are authorization negatives: another tutor must receive 403, published regrades need a reason, and
@@ -42,16 +42,16 @@ missing evidence must remain null/insufficient rather than become a guessed mark
 ### API problem
 
 1. Inspect HTTP method, URL, status and JSON error body in Network.
-2. Trace to the mounted router in `server/src/app.ts`.
+2. Trace to the mounted router in `backend/src/app.ts`.
 3. Check `authenticate`, `requireRole` and ownership helper order.
 4. Read the Zod schema before changing the request body.
-5. Read the route's Prisma query and error mapping.
+5. Read the route's Drizzle query and error mapping.
 
 ### Database problem
 
 1. Confirm `DATABASE_URL` and PostgreSQL availability.
-2. Run `npx prisma validate` and `npx prisma generate`.
-3. Inspect migration order; use `npx prisma migrate deploy` only against the intended database.
+2. Review `backend/src/db/schema.ts` and run `npm run db:push` against the intended database.
+3. Back up persistent data before applying schema changes; schema push is not a versioned migration.
 4. Check foreign-key and unique-constraint errors rather than weakening the schema.
 5. Use a disposable `_test` database for reproduction.
 

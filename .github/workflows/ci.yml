@@ -1,7 +1,7 @@
 # OBE Management System — CI verification pipeline.
 #
-# One sequential job so dependencies, the PostgreSQL service and the Prisma
-# client are provisioned exactly once and every stage reuses them. All checks
+# One sequential job so dependencies and the PostgreSQL service are
+# provisioned exactly once and every stage reuses them. All checks
 # must pass; no step is allowed to fail softly. Only non-production secrets
 # (the test-only JWT secret and disposable database credentials baked into the
 # existing test configs) are used, so fork pull requests never need privileged
@@ -44,9 +44,8 @@ jobs:
           --health-retries 20
 
     env:
-      # Development-style URL consumed by `prisma migrate deploy`. The test
-      # databases (obe_test, obe_e2e) are created and migrated by the existing
-      # test global-setup files, which refuse anything not named *_test.
+      # The test databases (obe_test, obe_e2e) are created and initialized by
+      # the test global-setup files, which refuse names not ending in *_test.
       DATABASE_URL: postgresql://postgres:postgres@localhost:5433/obe?schema=public
 
     steps:
@@ -63,9 +62,6 @@ jobs:
         run: npm ci
 
       # ---- Stage 1: dependency and source validation -----------------------
-      - name: Validate Prisma schema
-        run: npx prisma validate
-
       - name: Typecheck
         run: npm run typecheck
 
@@ -73,8 +69,8 @@ jobs:
         run: npm run lint
 
       # ---- Stage 2: database and backend tests ------------------------------
-      - name: Apply migrations to the disposable check database
-        run: npm run db:migrate
+      - name: Push Drizzle schema to disposable check database
+        run: npm run db:push
 
       - name: Unit tests (attainment engine)
         run: npm run test:unit

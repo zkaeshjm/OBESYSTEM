@@ -10,7 +10,7 @@ Every capability below was verified against four layers, not just page rendering
 
 1. **UI** — Playwright in real headed Google Chrome (`channel: chrome`, slowMo 150).
 2. **API** — supertest against the real Express app (`server/tests/admin-panel.test.ts`).
-3. **Database** — direct `prisma.*` assertions after each API/UI action (persistence, audit rows, notifications, invariant single-active flags).
+3. **Database** — direct database assertions after each API/UI action (persistence, audit rows, notifications, invariant single-active flags).
 4. **Authorization** — negative tests for Tutor and Student against admin-only endpoints.
 
 ## 2. Audit matrix
@@ -38,7 +38,7 @@ Every capability below was verified against four layers, not just page rendering
 | # | Gap (evidence) | Resolution |
 |---|---|---|
 | 1 | No executed automated verification of any admin write workflow (docs §17.3 of the tutor completion report explicitly deferred this) | New `server/tests/admin-panel.test.ts` — 11 integration tests; new `e2e/admin-panel.spec.ts` — 6 headed browser tests |
-| 2 | Dashboard numbers never cross-checked against independent database state | `admin-panel.test.ts` asserts card values equal direct `prisma` scenario counts; e2e `renders the dashboard from live database state` compares each rendered card against the live API |
+| 2 | Dashboard numbers never cross-checked against independent database state | `admin-panel.test.ts` asserts card values equal direct database scenario counts; e2e `renders the dashboard from live database state` compares each rendered card against the live API |
 | 3 | Single-active policy/session invariants only exercised through the tutor workflow path | Direct API tests for create-with-`isActive`, activate-idempotence, tutor 403, and the transactional semester deactivation |
 | 4 | Password reset session revocation never verified at HTTP level | Old refresh cookie is rejected after admin reset; audit metadata `password_reset` verified |
 | 5 | Duplicate protection tested only for programme codes | Department code, user e-mail and employee number duplicates now produce `409 DUPLICATE` (verified) |

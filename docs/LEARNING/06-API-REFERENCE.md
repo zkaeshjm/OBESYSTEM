@@ -3,7 +3,7 @@
 ## Conventions
 
 - Base URL: `/api/v1`.
-- JSON success responses use `sendData`/`sendPaginated` from `server/src/lib/http.ts`.
+- JSON success responses use `sendData`/`sendPaginated` from `backend/src/lib/http.ts`.
 - Protected routers call `authenticate`; role/resource restrictions are listed below.
 - IDs are UUIDs.
 - Validation is performed with Zod before handler logic.
@@ -16,12 +16,12 @@
 | GET | `/health` | public | API status and timestamp (`app.ts:100-102`) |
 | POST | `/auth/login` | public | Validate credentials, issue JWT + refresh cookie |
 | POST | `/auth/refresh` | refresh cookie | Rotate refresh token and issue new access token |
-| POST | `/auth/logout` | public/session | Revoke current refresh token and clear cookie |
+| POST | `/auth/logout` | frontend/public/session | Revoke current refresh token and clear cookie |
 | GET | `/auth/me` | authenticated | Current user, department/student profile and permissions |
 | PATCH | `/auth/me` | authenticated | Self-service name/phone only |
 | PATCH | `/auth/password` | authenticated | Verify old password, hash new password and revoke refresh sessions |
 
-Authentication is implemented in `server/src/routes/auth.ts:85-319`.
+Authentication is implemented in `backend/src/routes/auth.ts:85-319`.
 
 ## Academic structure and users (`structure.ts`)
 
@@ -106,7 +106,7 @@ current roster (`offerings.ts:273-315`).
 | PUT | `/submissions/:id/grades` | owner/admin | Item/rubric grading and regrading |
 | POST | `/assessments/:id/publish-results` | owner/admin | Publish graded results to students |
 
-The route implementation is in `server/src/routes/assessments.ts:110-958`; its schemas at `:23-67` explain the request body shape.
+The route implementation is in `backend/src/routes/assessments.ts:110-958`; its schemas at `:23-67` explain the request body shape.
 
 ## Attainment and reports
 
@@ -129,8 +129,8 @@ The route implementation is in `server/src/routes/assessments.ts:110-958`; its s
 ## Remaining route groups
 
 - `/notifications`, `/notifications/unread-count`, `/:id/read`, `/read-all`, admin broadcast and reminder job:
-  `server/src/routes/notifications.ts`.
-- `/audit-logs`, `/audit-logs/filters`: admin-only audit queries in `server/src/routes/audit.ts`.
-- `/offerings/:id/action-plans`, `/action-plans/:id`: staff improvement plans in `server/src/routes/plans.ts`.
-- `/offerings/:id/materials`, `/materials/:id`: published course materials in `server/src/routes/materials.ts`.
-- `/dashboard`: role-specific metrics in `server/src/routes/dashboard.ts`.
+  `backend/src/routes/notifications.ts`.
+- `/audit-logs`, `/audit-logs/filters`: admin-only audit queries in `backend/src/routes/audit.ts`.
+- `/offerings/:id/action-plans`, `/action-plans/:id`: staff improvement plans in `backend/src/routes/plans.ts`.
+- `/offerings/:id/materials`, `/materials/:id`: published course materials in `backend/src/routes/materials.ts`.
+- `/dashboard`: role-specific metrics in `backend/src/routes/dashboard.ts`.

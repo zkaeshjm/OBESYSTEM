@@ -12,11 +12,11 @@
 
 | Module | Lesson | Status | Files studied | Exercise | Learner confirmation |
 |---|---|---|---|---|---|
-| 1 | Repository map and startup | In Progress | `src/main.tsx`, `src/App.tsx`, `server/src/index.ts`, `server/src/app.ts`, configs | Draw the startup chain from browser load to `/api/v1/health` | Pending |
-| 1 | Frontend architecture | Not Started | `src/context`, `src/hooks`, `src/components`, pages | Pending | Pending |
-| 1 | Backend architecture | Not Started | `server/src/lib`, middleware, routes, services | Pending | Pending |
-| 1 | Database architecture | Not Started | `prisma/schema.prisma`, migrations | Pending | Pending |
-| 1 | API and data flow | Not Started | `src/api/client.ts`, route modules | Pending | Pending |
+| 1 | Repository map and startup | In Progress | `frontend/src/main.tsx`, `frontend/src/App.tsx`, `backend/src/index.ts`, `backend/src/app.ts`, configs | Draw the startup chain from browser load to `/api/v1/health` | Pending |
+| 1 | Frontend architecture | Not Started | `frontend/src/context`, `frontend/src/hooks`, `frontend/src/components`, pages | Pending | Pending |
+| 1 | Backend architecture | Not Started | `backend/src/lib`, middleware, routes, services | Pending | Pending |
+| 1 | Database architecture | Not Started | `backend/src/db/schema.ts`, `relations.ts` | Pending | Pending |
+| 1 | API and data flow | Not Started | `frontend/src/api/client.ts`, route modules | Pending | Pending |
 | 1 | Authentication/authorization | Not Started | `auth.ts`, `tokens.ts`, `middleware/auth.ts`, `authorization.ts` | Pending | Pending |
 | 2 | Tutor Panel module A | Not Started | Dashboard files | Pending | Pending |
 | 2 | Tutor Panel modules B–N | Not Started | module-specific files | Pending | Pending |

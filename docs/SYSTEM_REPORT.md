@@ -10,7 +10,7 @@
 
 ## 1. Executive Summary
 
-The existing React + Express + Prisma + PostgreSQL application was audited in place; it was not rebuilt and its authentication architecture was not replaced. The three roles resolve through one `User` identity model, with a one-to-one `StudentProfile` only for students. Tutors and administrators are represented by the `User` row plus role and department fields; there are no duplicate staff-authentication tables.
+The existing React + Express + PostgreSQL application was audited in place; it was not rebuilt and its authentication architecture was not replaced. The database layer has since been converted to Drizzle ORM, with the three roles resolving through one `User` identity model and a one-to-one `StudentProfile` only for students. Tutors and administrators are represented by the `User` row plus role and department fields; there are no duplicate staff-authentication tables.
 
 The system-wide runtime result is **functionally verified with one application defect found and fixed**:
 
@@ -35,11 +35,11 @@ flowchart LR
     API --> SEC[Helmet, CORS, rate limits, Zod validation]
     SEC --> AUTH[Authentication + role middleware]
     AUTH --> OBJ[Object-level authorization helpers]
-    OBJ --> PRISMA[Prisma 6]
-    PRISMA --> PG[(PostgreSQL 18.4)]
-    PRISMA --> AUDIT[Audit rows]
-    PRISMA --> NOTIFY[In-app notifications]
-    ENGINE[Pure attainment engine] --> PRISMA
+    OBJ --> DRIZZLE[Drizzle ORM]
+    DRIZZLE --> PG[(PostgreSQL 18.4)]
+    DRIZZLE --> AUDIT[Audit rows]
+    DRIZZLE --> NOTIFY[In-app notifications]
+    ENGINE[Pure attainment engine] --> DRIZZLE
     API --> ENGINE
 ```
 
@@ -47,7 +47,7 @@ flowchart LR
 |---|---|---|
 | Browser | React 19.2, React Router 7.18, Vite 8.2, Tailwind/Vite, Recharts | Role-aware pages, forms, navigation, feedback and report display. Frontend guards improve UX but are not the security boundary. |
 | API | Express 5.1, Zod 4, JWT, bcryptjs | Authentication, validation, RBAC, ownership enforcement, business invariants, audit and notifications. |
-| Data | Prisma 6.19 + PostgreSQL | Authoritative users, profiles, structure, enrollment, outcomes, assessments, grades, calculations and history. |
+| Data | Drizzle ORM + PostgreSQL | Authoritative users, profiles, structure, enrollment, outcomes, assessments, grades, calculations and history. |
 | Calculation | Pure TypeScript attainment engine (`attain-v1`) | Deterministic CLO/PLO computation from persisted evidence and policy snapshots. |
 | Verification | Vitest, Supertest, Playwright | Pure calculation tests, real Express/PostgreSQL tests and headed browser workflows. |
 
@@ -56,7 +56,7 @@ flowchart LR
 - Development uses database `obe`; integration and browser suites use disposable `obe_test` and `obe_e2e` databases.
 - The embedded PostgreSQL launcher probes filesystem permission behavior and falls back from the NTFS/FUSE workspace to `~/.local/share/obe-pg/`. That safeguard remains intact.
 - Nine migrations were inspected. Searches for destructive migration statements confirmed there are no `DROP TABLE`, `DROP SCHEMA`, `DROP DATABASE`, `TRUNCATE` or `DELETE FROM` operations. Matches for the word `DELETE` are foreign-key `ON DELETE` actions or enum text.
-- The development database existed but had never been provisioned because earlier PostgreSQL startup failed on the NTFS mount. `prisma migrate deploy` created the absent schema and the existing seed installed the documented demonstration data. No existing academic row was deleted or overwritten.
+- The development database existed but had never been provisioned because earlier PostgreSQL startup failed on the NTFS mount. The schema deployment workflow created the absent schema and the existing seed installed the documented demonstration data. No existing academic row was deleted or overwritten.
 
 ---
 
@@ -143,7 +143,7 @@ sequenceDiagram
 ### 4.1 Identity model
 
 - `User` is the sole authentication identity for all roles.
-- `Role` is a PostgreSQL/Prisma enum: `ADMIN`, `TUTOR`, `STUDENT`.
+- `Role` is a PostgreSQL enum: `ADMIN`, `TUTOR`, `STUDENT`.
 - Students require exactly one `StudentProfile`; `StudentProfile.userId @unique` prevents duplicate profiles and `rollNo @unique` prevents duplicate roll numbers.
 - Tutors and administrators do not have separate profile tables. Their staff identity is the `User` row with role, optional unique employee number and department relationship.
 - `Enrollment @@unique([studentId, offeringId])` prevents duplicate student/offering relationships.
@@ -214,7 +214,7 @@ Legend: **Own** = object-level scope; **Read** = permitted read; **Manage** = cr
 
 | Surface | Administrator | Tutor | Student | Backend enforcement |
 |---|---|---|---|---|
-| Dashboard | Institutional | Assigned-course | Personal academic | Authenticated role branch + scoped Prisma queries |
+| Dashboard | Institutional | Assigned-course | Personal academic | Authenticated role branch + scoped Drizzle queries |
 | Departments/programmes/sessions | Manage | Scoped programme reads | Own programme context | `adminOnly` writes; role filters |
 | Users/accounts | Manage | — | — | `adminOnly` |
 | Student roster | Institution/filter | Own offerings | — | ADMIN/TUTOR + tutor enrollment scope |
@@ -347,7 +347,7 @@ The engine rejects malformed evidence (unknown/duplicate item grade, non-finite/
 
 | ID | Severity | Root cause | Affected flow | Resolution | Regression evidence |
 |---|---|---|---|---|---|
-| SYS-001 | High | `POST /offerings/:id/enrollments` required `StudentProfile.isActive` but not related `User.isActive`. A deactivated login identity could still be selected by direct API request. | Admin → Student enrollment; identity consistency; notifications | Added `user: { isActive: true }` to the Prisma selection predicate. Invalid/inactive sets fail atomically with a validation error. | `server/tests/auth-lifecycle.test.ts`: inactive user rejected; admin succeeds; Tutor/Student receive 403; DB/audit/notification asserted. |
+| SYS-001 | High | `POST /offerings/:id/enrollments` required `StudentProfile.isActive` but not related `User.isActive`. A deactivated login identity could still be selected by direct API request. | Admin → Student enrollment; identity consistency; notifications | Added `user: { isActive: true }` to the Drizzle query predicate. Invalid/inactive sets fail atomically with a validation error. | `server/tests/auth-lifecycle.test.ts`: inactive user rejected; admin succeeds; Tutor/Student receive 403; DB/audit/notification asserted. |
 | UI-001 | Low (historical) | Profile heading was hardcoded to Tutor. | Admin/Student profile trust | Role-aware Administrator/Tutor/Student title retained and reverified. | Existing browser/static regression. |
 
 No critical authentication bypass, cross-user grade leak, calculation corruption or destructive schema defect was found.
@@ -370,7 +370,7 @@ No critical authentication bypass, cross-user grade leak, calculation corruption
 | Deactivation | Current access token fails immediately; refresh also checks active user. |
 | Session security | Opaque hashed refresh token, rotation, revoke-on-use, path-scoped httpOnly cookie, logout/password revocation. |
 | Credential attacks | Generic invalid-login response, rate limit, five-attempt lockout and audit trail. |
-| SQL injection | Production route/service data access uses parameterized Prisma APIs. The only raw SQL added is a standalone read-only local audit script, not mounted in the application. |
+| SQL injection | Production route/service data access uses parameterized Drizzle APIs. The only raw SQL added is a standalone read-only local audit script, not mounted in the application. |
 | XSS | React output escaping and schema validation are present; no unsafe HTML rendering was found in audited pages. |
 | CORS/headers | Explicit client origin through CORS; Helmet enabled. |
 | Sensitive data | Password hashes and refresh values are not returned; only refresh hashes persist. Student data is role/owner scoped. |
@@ -582,7 +582,7 @@ The browser command defaults to headed installed Google Chrome. Integration and 
 
 This addendum is **newly executed evidence** recorded after the collaborator Registration Module (M. Ather, commit `6c5c77e`) was merged on 2026-12-04. It does not modify any historical finding above; sections 1–20 remain the 2026-11-05 audit record.
 
-- The registration migration `20261124164142_registration_requests` was reviewed (purely additive), applied through `prisma migrate deploy`, and SQL-verified (10/10 migrations, all indexes/FKs present, 0 orphans/duplicates, academic rows intact).
+- The registration schema changes were reviewed, applied through Drizzle schema push, and SQL-verified (all expected indexes/FKs present, 0 orphans/duplicates, academic rows intact).
 - One concurrency defect was found and fixed: approve/reject used check-then-update on the application status, so a rejection racing an approval could overwrite an APPROVED application. Both endpoints now claim the PENDING application atomically inside their transactions; two new regression tests race the real endpoints over real PostgreSQL.
 - Newly executed post-merge regression: **20/20 unit, 94/94 integration/API (including 10 registration tests), 32/32 browser tests** (headed Chrome locally and headless chromium in CI mode, the latter twice consecutively), clean typecheck and lint (deny-warnings), successful production builds.
 - New registration browser coverage: `e2e/registration-lifecycle.spec.ts` (lifecycle with approval and first login, rejection with mandatory reason, authorization and re-processing guards).

@@ -9,14 +9,14 @@ sequenceDiagram
   participant Client as api.client.ts
   participant API as Express route
   participant Auth as auth/validation/ownership
-  participant DB as Prisma/PostgreSQL
+  participant DB as Drizzle/PostgreSQL
 
   Page->>Hook: loader()
   Hook->>Client: api.course(id)
   Client->>API: GET /api/v1/courses/:id
   API->>Auth: authenticate + validate + courseViewerFilter
   Auth->>DB: scoped Course query with relations
-  DB-->>API: typed Prisma result
+  DB-->>API: typed Drizzle result
   API-->>Client: { data, meta }
   Client-->>Hook: parsed response
   Hook-->>Page: data/loading/error state
@@ -33,7 +33,7 @@ The mutation pattern is visible in `CourseDetail.tsx:80-115`:
 4. `api.createClo` or `api.updateClo` serializes JSON.
 5. Express validates UUID/body with Zod.
 6. Handler checks ownership/role.
-7. Prisma inserts/updates and may use a transaction.
+7. Drizzle inserts/updates and may use a transaction.
 8. Audit/notification side effects run.
 9. API returns the row.
 10. React closes the modal, shows a toast and reloads the query.
@@ -55,7 +55,7 @@ flowchart TD
   Persist --> Freeze[Freeze immutable run]
 ```
 
-The evidence gate is in `server/src/services/attainment-service.ts:61-75`: only `PUBLISHED`/`CLOSED` assessments with
+The evidence gate is in `backend/src/services/attainment-service.ts:61-75`: only `PUBLISHED`/`CLOSED` assessments with
 `resultsPublishedAt` are included for normal staff computation. The engine output is persisted with policy and evidence snapshots.
 
 ## 4. CLO create flow
@@ -80,6 +80,6 @@ sequenceDiagram
 
 ## 5. Report flow
 
-`server/src/routes/reports.ts:25-80` builds the authorization-filtered latest run set. `buildReport` then creates CLO rows directly from
+`backend/src/routes/reports.ts:25-80` builds the authorization-filtered latest run set. `buildReport` then creates CLO rows directly from
 persisted `CloAttainment` rows and computes programme PLO roll-up from persisted CLO results. CSV and PDF call the same `loadRuns` and
 `buildReport`, so export scope matches the visible report rather than bypassing authorization.

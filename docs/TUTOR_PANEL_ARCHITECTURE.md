@@ -40,7 +40,7 @@ flowchart TD
   A[React pages and forms] --> B[API client with in-memory access token and httpOnly refresh cookie]
   B --> C[Express middleware: authenticate, requireRole, validate]
   C --> D[Entity authorization helpers]
-  D --> E[Prisma repositories and services]
+  D --> E[Drizzle repositories and services]
   E --> F[(PostgreSQL)]
   E --> G[Audit log and notifications]
   G --> F

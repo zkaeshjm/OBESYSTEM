@@ -2,9 +2,9 @@
 
 ## 1. Schema source
 
-`prisma/schema.prisma` uses PostgreSQL, UUID primary keys and Prisma relations. The schema currently defines 29 models, including
-identity, academic structure, outcomes, assessments, grading, attainment, notifications, plans, audit, materials, measurement
-criteria and grade history.
+`backend/src/db/schema.ts` is the canonical PostgreSQL schema, defined with Drizzle and UUID primary keys. It covers identity, academic
+structure, outcomes, assessments, grading, attainment, notifications, plans, audit, materials, measurement criteria and grade history.
+Schema changes are applied with `drizzle-kit push`; this repository intentionally keeps no migration history.
 
 ## 2. Model groups
 
@@ -93,27 +93,19 @@ erDiagram
   PLO codes per program, item labels per assessment and one submission per assessment/student.
 - `onDelete` behavior is deliberate: evidence-bearing relationships often restrict parent deletion, while dependent operational rows
   cascade where historical preservation is not the parent entity's responsibility.
-- Prisma enums encode roles, statuses, approval state, assessment type, late policy, grade state and attainment status.
-- Versioned migrations preserve the database history; `20261103110000_version_clo_measurement_criteria` preserves superseded criteria.
+- Drizzle enums encode roles, statuses, approval state, assessment type, late policy, grade state and attainment status.
+- Versioned CLO measurement criteria preserve superseded criteria in application data.
 
 ## 5. Query examples from the application
 
-The application uses Prisma rather than hand-written SQL. Examples:
+The application uses Drizzle's typed query builder. For example, the latest attainment run is read by filtering `attainmentRuns` on
+`offeringId`, ordering by `computedAt` descending, then loading related CLO/PLO result rows from the schema's relational definitions.
 
 ```ts
-// Tutor-owned courses: server/src/routes/structure.ts:245-253
-{ offerings: { some: { tutorId: user.id } } }
-
-// Enrolled student's offerings: server/src/routes/offerings.ts:45-49
-{ enrollments: { some: { studentId: profileId, status: { in: ['ENROLLED', 'COMPLETED'] } } } }
-
-// Latest persisted run: server/src/routes/attainment.ts:140-159
-prisma.attainmentRun.findFirst({
-  where: { offeringId },
-  orderBy: { computedAt: 'desc' },
-  include: { cloResults: ..., ploResults: ... }
-})
+// Example shape from backend/src/routes/attainment.ts:
+const [run] = await db.select().from(attainmentRuns)
+  .where(eq(attainmentRuns.offeringId, offeringId))
+  .orderBy(desc(attainmentRuns.computedAt))
 ```
 
-The learner should read these as relational filters: Prisma translates nested relation filters into SQL joins/EXISTS conditions and
-parameterizes values, avoiding string-concatenated SQL injection.
+Relational queries use explicit joins or Drizzle relations and parameterized expressions rather than concatenated user input.

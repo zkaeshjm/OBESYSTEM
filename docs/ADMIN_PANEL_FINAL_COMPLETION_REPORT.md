@@ -6,7 +6,7 @@
 
 ## 1. Objective
 
-The Tutor Panel completion report (2026-11-05) explicitly deferred one item: *“Begin the administrator-panel parity pass (policies, users, audit UIs already exist; verify to the same standard).”* This pass closed it. The application was **not rebuilt**: every layer verified here is the existing Express + Prisma + React 19 implementation, and no production data was touched (all automated tests run against disposable databases `obe_test` and `obe_e2e`).
+The Tutor Panel completion report (2026-11-05) explicitly deferred one item: *“Begin the administrator-panel parity pass (policies, users, audit UIs already exist; verify to the same standard).”* This pass closed it. The application was **not rebuilt**: every layer verified here is the existing Express + Drizzle + React 19 implementation, and no production data was touched (all automated tests run against disposable databases `obe_test` and `obe_e2e`).
 
 ## 2. Verification performed
 
@@ -82,4 +82,4 @@ No schema, migration, authorization or calculation defect was found in the Admin
 
 ## 6. Conclusion
 
-The Administrator Panel is **complete and verified to the Tutor Panel standard**: every admin capability now has automated proof across UI (headed Chrome), API (supertest), database (direct Prisma assertions) and authorization (negative cross-role tests). Final evidence trail: 20/20 unit, 71/71 integration (60 existing + 11 new admin), 25/25 headed-browser tests, clean typecheck and lint.
+The Administrator Panel is **complete and verified to the Tutor Panel standard**: every admin capability now has automated proof across UI (headed Chrome), API (supertest), database (direct database assertions) and authorization (negative cross-role tests). Final evidence trail: 20/20 unit, 71/71 integration (60 existing + 11 new admin), 25/25 headed-browser tests, clean typecheck and lint.

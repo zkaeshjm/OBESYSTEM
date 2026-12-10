@@ -2,15 +2,15 @@
 
 ## 1. Server entry and app factory
 
-`server/src/index.ts:1-20` imports `createApp`, starts `app.listen(env.PORT)`, and schedules the deadline-reminder job after startup
-and every six hours. `server/src/app.ts:27-132` is an app factory, which makes the Express app reusable by Supertest without
+`backend/src/index.ts:1-20` imports `createApp`, starts `app.listen(env.PORT)`, and schedules the deadline-reminder job after startup
+and every six hours. `backend/src/app.ts:27-132` is an app factory, which makes the Express app reusable by Supertest without
 opening a second listener.
 
 The production server can also serve `dist/` (`app.ts:119-126`), while development uses Vite separately.
 
 ## 2. Middleware order
 
-`server/src/app.ts:32-98` installs:
+`backend/src/app.ts:32-98` installs:
 
 1. Pino HTTP logging and request IDs.
 2. Helmet security headers.
@@ -39,19 +39,19 @@ router.post(
   validate(schema),
   asyncHandler(async (req, res) => {
     // ownership checks
-    // Prisma transaction/query
+    // Drizzle transaction/query
     // audit/notification side effects
     return sendData(res, row, { status: 201 });
   })
 );
 ```
 
-Actual examples are `server/src/routes/outcomes.ts:101-166`, `assessments.ts:164-230` and `plans.ts:43-86`.
+Actual examples are `backend/src/routes/outcomes.ts:101-166`, `assessments.ts:164-230` and `plans.ts:43-86`.
 
 ## 4. Validation and error flow
 
-Zod schemas validate params, query strings and bodies through `server/src/middleware/validate.ts`. Invalid input becomes a structured
-application error handled by `server/src/middleware/error.ts`. Domain helpers in `server/src/lib/errors.ts` create typed errors such
+Zod schemas validate params, query strings and bodies through `backend/src/middleware/validate.ts`. Invalid input becomes a structured
+application error handled by `backend/src/middleware/error.ts`. Domain helpers in `backend/src/lib/errors.ts` create typed errors such
 as unauthorized, forbidden, not found, conflict and locked states.
 
 `asyncHandler` catches rejected promises and calls `next(error)`. This avoids wrapping every handler in a manual try/catch while
@@ -70,15 +70,14 @@ For example, a tutor may have the `TUTOR` role but cannot manage an offering unl
 
 ## 6. Persistence boundary
 
-`server/src/lib/prisma.ts` creates one configured `PrismaClient`. Route files import this client directly. Prisma generates typed query
-methods from `prisma/schema.prisma`; the database itself remains authoritative through foreign keys, unique constraints, check
-constraints and migration SQL.
+`backend/src/lib/db.ts` creates the shared Drizzle connection using the typed tables in `backend/src/db/schema.ts`. Route files issue
+typed queries through this connection. The database enforces foreign keys, unique constraints and checks declared in the Drizzle schema.
 
 Transactions appear where multiple writes must remain consistent:
 
 - Refresh-token rotation (`auth.ts:175-191`).
 - Semester active-state changes (`structure.ts:184-188`).
-- Assessment creation with items/rubrics (`assessments.ts:177-222` uses nested Prisma writes).
+- Assessment creation with items/rubrics (`assessments.ts` persists related rows in a transaction).
 - Grading plus history (`assessments.ts:825-896`).
 - Attainment run plus CLO/PLO results (`attainment-service.ts:162-207`).
 

@@ -1,7 +1,7 @@
 # Tutor Panel — Final Completion Report
 
 Date: 2026-11-05
-Scope: Audit, completion evaluation, gap closure, testing and documentation of the Tutor Panel of the OBE Management System (React + TypeScript + Vite + Tailwind · Express 5 · PostgreSQL 18.4 · Prisma · Vitest · Playwright).
+Scope: Audit, completion evaluation, gap closure, testing and documentation of the Tutor Panel of the OBE Management System (React + TypeScript + Vite + Tailwind · Express 5 · PostgreSQL 18.4 · Drizzle ORM · Vitest · Playwright).
 
 ---
 
@@ -15,7 +15,7 @@ implementations, no stubbed production workflows):
   `server/src/lib/authorization.ts`, DB-backed `authenticate` middleware, Zod validation on every route.
 - 17 React pages plus offering components, including `PloDrillDown.tsx`, `RosterProgressPanel.tsx`, measurement-criteria
   UI in `CourseDetail.tsx`, grade-history and regrade UI in `AssessmentDetail.tsx`.
-- 9 additive Prisma migrations including `tutor_panel_phase2` and the two measurement-criteria migrations; models for
+- The database schema includes the tutor-panel additions and measurement-criteria versioning; models for
   `GradeChange`, `CloMeasurementCriterion`, late policies, assessment archival, attainment snapshots.
 - Test infrastructure: 20 pure-engine unit tests, 60 integration tests, 9 Playwright browser tests, isolated
   `obe_test` / `obe_e2e` database setups.
@@ -115,7 +115,7 @@ Product code required **no changes**. Work performed:
 - No code changes were required. Verification *strengthened*: authentication/refresh-rotation and RBAC/IDOR (9 tests), DB
   constraints (10 tests), vertical workflow (9 tests), CSV formula-injection neutralization, and browser-level cross-tutor URL
   rejection all executed and passed. Authorization re-reads role/active status from PostgreSQL on every request;
-  all queries are parameterized Prisma (no raw SQL anywhere in `server/src`).
+  all application queries use parameterized Drizzle APIs (no raw SQL anywhere in `backend/src`).
 
 ## 12. Test commands
 

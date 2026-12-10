@@ -5,7 +5,7 @@ performed.
 
 ## 1. Input validation
 
-- Zod validates JSON bodies, route parameters and query strings (`server/src/middleware/validate.ts`).
+- Zod validates JSON bodies, route parameters and query strings (`backend/src/middleware/validate.ts`).
 - Schemas constrain enums, UUIDs, lengths, numbers, dates and URLs.
 - Assessment validation checks item/CLO course ownership and rubric totals (`assessments.ts:69-104`).
 - The server repeats critical validation even when the React form already validates, because clients are untrusted.
@@ -20,7 +20,7 @@ The main defense is resource-level authorization, not obscurity of UUIDs:
 - PLO drill-down filters both run contributions and mapped CLOs by tutor/student scope.
 - Measurement-criteria reads check student enrollment and tutor course authorship.
 
-Tests to study: `server/tests/rbac.test.ts`, `server/tests/tutor-panel.test.ts` and the direct URL rejection in
+Tests to study: `backend/tests/rbac.test.ts`, `backend/tests/tutor-panel.test.ts` and the direct URL rejection in
 `e2e/tutor-panel-complete.spec.ts`.
 
 ## 3. Passwords and sessions
@@ -33,7 +33,7 @@ Tests to study: `server/tests/rbac.test.ts`, `server/tests/tutor-panel.test.ts` 
 
 ## 4. HTTP/browser protections
 
-`server/src/app.ts:63-97` configures Helmet, CORS, compression, cookie parsing, body limits and rate limiting. CORS accepts only
+`backend/src/app.ts:63-97` configures Helmet, CORS, compression, cookie parsing, body limits and rate limiting. CORS accepts only
 configured origins and credentials are explicit. Request logging intentionally omits authorization and cookies (`app.ts:41-50`).
 
 ## 5. Evidence and integrity protections
@@ -56,7 +56,7 @@ that is not implemented in this current source.
 
 | Threat | Current relevant defense | File to study |
 |---|---|---|
-| SQL injection | Prisma parameterized queries and schema validation | route files, `prisma/schema.prisma` |
+| SQL injection | Drizzle parameterized queries and schema validation | route files, `backend/src/db/schema.ts` |
 | XSS | React escaping; no raw HTML renderer in inspected pages | React pages |
 | CSRF | httpOnly same-site refresh cookie plus bearer access token | `tokens.ts`, `client.ts` |
 | IDOR | ownership/enrollment helper checks | `authorization.ts` |

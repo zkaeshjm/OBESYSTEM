@@ -5,30 +5,30 @@
 ```mermaid
 flowchart LR
   Browser[React 19 SPA\nVite bundle] -->|fetch /api/v1\nBearer access token + cookie| Proxy[Vite dev proxy\nor production Express static host]
-  Proxy --> Express[Express 5 app\nserver/src/app.ts]
+  Proxy --> Express[Express 5 app\nbackend/src/app.ts]
   Express --> Middleware[helmet • cors • compression\nrate limit • request id • logger]
   Middleware --> Auth[authenticate / requireRole\nZod validation]
   Auth --> Routes[REST route modules]
   Routes --> Authz[entity authorization helpers]
-  Authz --> Prisma[Prisma Client]
-  Prisma --> PostgreSQL[(PostgreSQL)]
+  Authz --> Drizzle[Drizzle ORM]
+  Drizzle --> PostgreSQL[(PostgreSQL)]
   Routes --> Services[attainment engine\npolicy • reminders]
-  Services --> Prisma
+  Services --> Drizzle
   Routes --> Audit[AuditLog + notifications]
   Audit --> PostgreSQL
   Express --> Browser
 ```
 
 The current backend does not use a separate repository layer or controller directory. Route handlers are the application boundary;
-`server/src/lib/authorization.ts` centralizes ownership checks, and `server/src/services/attainment*` contains the calculation
+`backend/src/lib/authorization.ts` centralizes ownership checks, and `backend/src/services/attainment*` contains the calculation
 domain logic that must be deterministic and testable.
 
 ## 2. Browser startup
 
 ```mermaid
 sequenceDiagram
-  participant HTML as index.html
-  participant Main as src/main.tsx
+  participant HTML as frontend/index.html
+  participant Main as frontend/src/main.tsx
   participant Auth as AuthProvider
   participant API as api.client.ts
   participant Server as Express /auth/refresh
@@ -44,7 +44,7 @@ sequenceDiagram
   App-->>HTML: login screen or protected Layout + page
 ```
 
-The refresh call is intentionally attempted on every provider mount. The access token lives in module memory in `src/api/client.ts`;
+The refresh call is intentionally attempted on every provider mount. The access token lives in module memory in `frontend/src/api/client.ts`;
 the refresh cookie is `httpOnly`, so browser JavaScript cannot read it.
 
 ## 3. Backend request lifecycle
@@ -63,14 +63,14 @@ flowchart TD
   Authenticate --> Validate[validate Zod params/query/body]
   Validate --> Role[requireRole/adminOnly when present]
   Role --> Ownership[getManagedOffering / assertCourseAuthor / viewer helpers]
-  Ownership --> Handler[Prisma/service/audit/notify work]
+  Ownership --> Handler[Drizzle/service/audit/notify work]
   Handler --> Success[sendData or sendPaginated]
   Handler --> Error[asyncHandler forwards error]
-  Error --> ErrorHandler[errorHandler maps AppError/Zod/Prisma]
+  Error --> ErrorHandler[errorHandler maps AppError/Zod/database errors]
 ```
 
-`server/src/app.ts:32-98` installs cross-cutting middleware. Every domain router calls `router.use(authenticate)` or explicitly uses
-`authenticate`, then handlers add role and resource checks. `server/src/lib/async-handler.ts` prevents rejected async promises from
+`backend/src/app.ts:32-98` installs cross-cutting middleware. Every domain router calls `router.use(authenticate)` or explicitly uses
+`authenticate`, then handlers add role and resource checks. `backend/src/lib/async-handler.ts` prevents rejected async promises from
 becoming unhandled Express errors.
 
 ## 4. Main domain relationships
@@ -106,9 +106,9 @@ The concrete fields and all additional entities are documented in `05-DATABASE-A
 ## 5. Design decisions visible in code
 
 1. **Database authority for current identity:** access-token claims are not trusted for current role or activation; `authenticate`
-   reloads the user (`server/src/middleware/auth.ts:18-27`).
+   reloads the user (`backend/src/middleware/auth.ts:18-27`).
 2. **Resource-level authorization:** role checks alone are insufficient. Tutors are restricted by `tutorId`, and course/CLO access
-   uses offering ownership or student enrollment (`server/src/lib/authorization.ts`).
+   uses offering ownership or student enrollment (`backend/src/lib/authorization.ts`).
 3. **Persisted attainment snapshots:** reports read stored `AttainmentRun`, `CloAttainment` and `PloAttainment` rows rather than
    recalculating raw marks during every report request.
 4. **Soft retirement for evidence-bearing records:** assessments and CLOs are archived or rejected for deletion when evidence exists.

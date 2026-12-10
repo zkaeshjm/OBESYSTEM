@@ -5,9 +5,9 @@
 Authentication answers: “Who is this request from?” Authorization answers: “May this authenticated identity perform this action on this
 resource?” The project intentionally implements both:
 
-- Authentication: JWT verification plus a database lookup in `server/src/middleware/auth.ts:7-32`.
-- Authorization: role gates and ownership/enrollment queries in `server/src/middleware/auth.ts:34-42` and
-  `server/src/lib/authorization.ts`.
+- Authentication: JWT verification plus a database lookup in `backend/src/middleware/auth.ts:7-32`.
+- Authorization: role gates and ownership/enrollment queries in `backend/src/middleware/auth.ts:34-42` and
+  `backend/src/lib/authorization.ts`.
 
 ## 2. Login lifecycle
 
@@ -29,12 +29,12 @@ sequenceDiagram
   API-->>UI: AuthContext stores token in memory
 ```
 
-`server/src/routes/auth.ts:85-157` validates email/password, locks after five failures for fifteen minutes, uses
+`backend/src/routes/auth.ts:85-157` validates email/password, locks after five failures for fifteen minutes, uses
 `verifyPassword`, creates a refresh record and returns permissions derived from the role.
 
 ## 3. Token design
 
-`server/src/lib/tokens.ts` implements two different token types:
+`backend/src/lib/tokens.ts` implements two different token types:
 
 - Access token: signed JWT, short TTL, issuer `obe-system`, audience `obe-client` (`:15-35`). The payload includes `sub`, role and
   email, but the middleware reloads current role/status from the database.
@@ -45,7 +45,7 @@ Refresh rotation at `auth.ts:160-203` revokes the used row and creates a new row
 
 ## 4. Frontend session behavior
 
-`AuthContext.tsx:21-39` calls `api.refresh()` on mount. `src/api/client.ts:91-95` also refreshes and retries a request once after a
+`AuthContext.tsx:21-39` calls `api.refresh()` on mount. `frontend/src/api/client.ts:91-95` also refreshes and retries a request once after a
 401. `logout()` calls the server, then clears the in-memory token and React user state (`AuthContext.tsx:50-58`).
 
 `App.tsx:28-45` redirects unauthenticated users to `/login`; `RoleRoute` hides routes from roles not listed. This improves user
@@ -62,11 +62,11 @@ Examples:
 - `getSubmissionForViewer`: admin, assigned tutor, or the student who owns the submission.
 
 The design prevents IDOR: knowing a UUID is not enough. A tutor asking for another tutor's offering receives 403 even if the UUID is
-valid. This is asserted by `server/tests/rbac.test.ts` and `tutor-panel.test.ts`.
+valid. This is asserted by `backend/tests/rbac.test.ts` and `tutor-panel.test.ts`.
 
 ## 6. Password and account controls
 
-- Passwords are hashed with bcrypt in `server/src/lib/password.ts`.
+- Passwords are hashed with bcrypt in `backend/src/lib/password.ts`.
 - Login failures increment counters and can set `lockedUntil`.
 - Deactivated or locked users fail `authenticate` even if an old access token is unexpired.
 - Password change and admin reset revoke active refresh tokens.

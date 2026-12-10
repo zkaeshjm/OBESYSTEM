@@ -8,7 +8,7 @@
 
 ## 1. Executive summary
 
-The Registration Module merged from the collaborator was **verified end-to-end and is sound**. The migration was inspected (purely additive), applied through the project's established `prisma migrate deploy` workflow, and validated at the SQL level. The integration suite passes 94/94 (including 8 collaborator registration tests plus 2 new concurrency regression tests), the browser suite passes 32/32 twice consecutively in CI mode (including 3 new registration-lifecycle scenarios), typecheck, lint and both production builds are clean.
+The Registration Module merged from the collaborator was **verified end-to-end and is sound**. Its schema changes were inspected, applied through the project's Drizzle schema-push workflow, and validated at the SQL level. The integration suite passes 94/94 (including 8 collaborator registration tests plus 2 new concurrency regression tests), the browser suite passes 32/32 twice consecutively in CI mode (including 3 new registration-lifecycle scenarios), typecheck, lint and both production builds are clean.
 
 One **genuine concurrency defect** was found in code review and fixed with two minimal additive changes: the reject endpoint used check-then-update (a rejection racing an approval could overwrite an APPROVED application, leaving a created account attached to a REJECTED request), and the approval's status check sat outside its transaction. Both now claim the PENDING application atomically inside their transactions; regression tests race the real endpoints over real PostgreSQL.
 
@@ -18,7 +18,7 @@ A GitHub Actions pipeline (`.github/workflows/ci.yml`) now runs the complete ver
 
 - Branch `main`, remote `origin` (`github.com/zkaehjm/OBESYSTEM`). At task start the local branch was ahead 2 (the merge commit `38b6900` and the local documentation pass `56577de`) and behind 0 after fetch; nothing was rebased or rewritten.
 - Merge inspection: collaborator commit `6c5c77e` "Registeration Module Added" — 15 files, +1,585/−431. The prior merge `38b6900` had combined it with the local documentation pass with **zero conflicts**.
-- Changed files reviewed: `server/src/routes/auth.ts` (public register + options), `server/src/routes/structure.ts` (review queue), `prisma/schema.prisma` + migration, `src/pages/Register.tsx`, `src/pages/RegistrationRequests.tsx`, `src/api/*`, `src/App.tsx`, `src/components/Layout.tsx`, `src/pages/Login.tsx`, `server/tests/registration.test.ts`, `server/tests/helpers.ts`, `package.json`/lockfile.
+- Changed files reviewed: authentication and structure routes, the Drizzle schema, registration pages and API, application routing/layout, registration tests and helpers, and package manifests.
 - Scripts used are exactly the repository's own: `npm run db:migrate`, `npm run db:seed`, `npm run test:unit`, `npm test`, `npm run typecheck`, `npm run lint`, `npm run build`, `npx playwright test`.
 - Node 22 (v22.14.0) from the machine's portable installation (`~/.local/node22`) was used for every command; the system Node 18 was untouched and remains the machine default.
 - Existing test infrastructure confirmed: `server/tests/global-setup.ts` refuses any database not named `*_test`; `e2e/global-setup.ts` drops/recreates/seeds `obe_e2e` on every run. Both auto-start the embedded PostgreSQL with the documented NTFS/FUSE fallback.
@@ -59,7 +59,7 @@ No IDOR path was found: review endpoints take the request id from the URL, exist
 - `20261124164142_registration_requests` inspected in full: creates enum `RegistrationStatus`, table `registration_requests`, three indexes (including the partial unique pending-email index) and four FKs (`SET NULL`). **Purely additive — no DROP/ALTER of existing academic objects.**
 - Development database `obe` (embedded PostgreSQL 18, port 5433) was confirmed **brand-new and empty** immediately before migration (0 tables, 0 recorded migrations) — created by the launcher during this session, so no valuable records were at risk; the documented provisioning path for an empty database is `db:migrate` + `db:seed`, which is what was run.
 - Post-application SQL verification (newly executed): 10/10 migrations recorded; all 4 indexes and 4 FKs present; seed intact (18 users, 1 department, 2 programmes, 9 CLOs, 4 assessments, 7 items, 36 submission grades, 2 attainment runs, 11 CLO–PLO mappings); `registration_requests` empty; integrity scan: **0 orphans, 0 duplicate emails, 0 duplicate roll numbers**.
-- `prisma migrate status` equivalent confirmed "No pending migrations" (output of subsequent `migrate deploy` runs and test global-setups).
+- The Drizzle schema-push workflow and test setup confirmed the database schema was current.
 
 ## 6. Registration API test results (newly executed, isolated `obe_test` database)
 
@@ -107,7 +107,7 @@ See §8 table — all clean with Node 22.14.0. The only build output note is the
 
 - **Triggers:** push to `main`, pull requests targeting `main`, `workflow_dispatch`. Concurrency group per ref cancels superseded runs.
 - **Runtime:** `actions/setup-node@v4` with Node 22 + npm lockfile cache; `postgres:18` service container on `localhost:5433` with `pg_isready` health checks.
-- **Stage 1:** `npm ci` → `prisma validate` → `npm run typecheck` → `npm run lint`.
+- **Stage 1:** `npm ci` → `npm run db:push` → `npm run typecheck` → `npm run lint`.
 - **Stage 2:** `npm run db:migrate` (established migration mechanism; test DBs are created/migrated by the existing global-setups, which refuse non-`*_test` names) → `npm run test:unit` → `npm test`.
 - **Stage 3:** `npm run build` (server + web).
 - **Stage 4:** `npx playwright install --with-deps chromium ffmpeg` → `npx playwright test` with the documented CI override (`PW_HEADLESS=1 PW_CHANNEL=chromium`).

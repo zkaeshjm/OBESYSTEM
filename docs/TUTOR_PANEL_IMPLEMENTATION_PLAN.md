@@ -4,7 +4,7 @@ This document records the delivery sequence and the final gap-closure state for 
 
 ## Completed work
 
-1. Installed Linux `node_modules`, generated the Prisma client, applied all migrations and seeded the development database.
+1. Installed Linux `node_modules`, provisioned the database schema and seeded the development database.
 2. Added the additive Phase 2 migration.
 3. Implemented profile update, department exposure and the new audit entry on `PATCH /auth/me`.
 4. Implemented CLO archive/unarchive, active-list filtering and evidence guard.

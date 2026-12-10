@@ -3,8 +3,8 @@ import { defineConfig, devices } from '@playwright/test';
 const e2eDatabaseUrl = 'postgresql://postgres:postgres@localhost:5433/obe_e2e?schema=public';
 
 export default defineConfig({
-  testDir: './e2e',
-  globalSetup: './e2e/global-setup.ts',
+  testDir: './tests/e2e',
+  globalSetup: './tests/e2e/global-setup.ts',
   fullyParallel: false,
   workers: 1,
   timeout: 45_000,
