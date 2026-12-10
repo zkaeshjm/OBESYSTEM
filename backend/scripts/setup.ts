@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { openDatabase } from './database.js';
+import { verifyDatabaseConnection } from './database.js';
 
 function runScript(name: string, env = process.env) {
   const npmCli = process.env.npm_execpath;
@@ -27,14 +27,10 @@ async function setup() {
   }
 
   const { env } = await import('../src/config/env.js');
-  const cluster = await openDatabase(new URL(env.DATABASE_URL));
-  try {
-    const databaseEnv = { ...process.env, DATABASE_URL: env.DATABASE_URL };
-    await runScript('db:push', databaseEnv);
-    await runScript('db:seed', { ...databaseEnv, FORCE_SEED: 'false' });
-  } finally {
-    await cluster?.stop();
-  }
+  const databaseEnv = { ...process.env, DATABASE_URL: env.DATABASE_URL };
+  await verifyDatabaseConnection(new URL(env.DATABASE_URL));
+  await runScript('db:push', databaseEnv);
+  await runScript('db:seed', { ...databaseEnv, FORCE_SEED: 'false' });
 
   console.log('[setup] Ready. Run npm run dev to start the app.');
 }

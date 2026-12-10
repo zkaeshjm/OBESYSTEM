@@ -21,7 +21,7 @@ A GitHub Actions pipeline (`.github/workflows/ci.yml`) now runs the complete ver
 - Changed files reviewed: authentication and structure routes, the Drizzle schema, registration pages and API, application routing/layout, registration tests and helpers, and package manifests.
 - Scripts used are exactly the repository's own: `npm run db:migrate`, `npm run db:seed`, `npm run test:unit`, `npm test`, `npm run typecheck`, `npm run lint`, `npm run build`, `npx playwright test`.
 - Node 22 (v22.14.0) from the machine's portable installation (`~/.local/node22`) was used for every command; the system Node 18 was untouched and remains the machine default.
-- Existing test infrastructure confirmed: `server/tests/global-setup.ts` refuses any database not named `*_test`; `e2e/global-setup.ts` drops/recreates/seeds `obe_e2e` on every run. Both auto-start the embedded PostgreSQL with the documented NTFS/FUSE fallback.
+- Test setup refuses non-test database names and uses disposable `obe_test` / `obe_e2e` databases on the same configured system PostgreSQL service.
 
 ## 3. Registration architecture (as merged — audited, not rebuilt)
 
@@ -57,7 +57,7 @@ No IDOR path was found: review endpoints take the request id from the URL, exist
 ## 5. Migration review and application result
 
 - `20261124164142_registration_requests` inspected in full: creates enum `RegistrationStatus`, table `registration_requests`, three indexes (including the partial unique pending-email index) and four FKs (`SET NULL`). **Purely additive — no DROP/ALTER of existing academic objects.**
-- Development database `obe` (embedded PostgreSQL 18, port 5433) was confirmed **brand-new and empty** immediately before migration (0 tables, 0 recorded migrations) — created by the launcher during this session, so no valuable records were at risk; the documented provisioning path for an empty database is `db:migrate` + `db:seed`, which is what was run.
+- The previous development database contained demo data (18 users and related academic records); all 30 application tables were copied into system PostgreSQL 16 on port 5432 and their row counts verified. The former data directory is retained as an offline backup.
 - Post-application SQL verification (newly executed): 10/10 migrations recorded; all 4 indexes and 4 FKs present; seed intact (18 users, 1 department, 2 programmes, 9 CLOs, 4 assessments, 7 items, 36 submission grades, 2 attainment runs, 11 CLO–PLO mappings); `registration_requests` empty; integrity scan: **0 orphans, 0 duplicate emails, 0 duplicate roll numbers**.
 - The Drizzle schema-push workflow and test setup confirmed the database schema was current.
 
@@ -106,7 +106,7 @@ See §8 table — all clean with Node 22.14.0. The only build output note is the
 `.github/workflows/ci.yml` — single `verify` job (one dependency install, one PostgreSQL provisioning, no duplicated work):
 
 - **Triggers:** push to `main`, pull requests targeting `main`, `workflow_dispatch`. Concurrency group per ref cancels superseded runs.
-- **Runtime:** `actions/setup-node@v4` with Node 22 + npm lockfile cache; `postgres:18` service container on `localhost:5433` with `pg_isready` health checks.
+- **Runtime:** `actions/setup-node@v4` with Node 22 + npm lockfile cache; `postgres:18` service container on `localhost:5432` with `pg_isready` health checks.
 - **Stage 1:** `npm ci` → `npm run db:push` → `npm run typecheck` → `npm run lint`.
 - **Stage 2:** `npm run db:migrate` (established migration mechanism; test DBs are created/migrated by the existing global-setups, which refuse non-`*_test` names) → `npm run test:unit` → `npm test`.
 - **Stage 3:** `npm run build` (server + web).

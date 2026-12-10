@@ -36,7 +36,7 @@ jobs:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
         ports:
-          - 5433:5432
+          - 5432:5432
         options: >-
           --health-cmd "pg_isready -U postgres"
           --health-interval 5s
@@ -46,7 +46,7 @@ jobs:
     env:
       # The test databases (obe_test, obe_e2e) are created and initialized by
       # the test global-setup files, which refuse names not ending in *_test.
-      DATABASE_URL: postgresql://postgres:postgres@localhost:5433/obe?schema=public
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/obe?schema=public
 
     steps:
       - name: Checkout

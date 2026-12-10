@@ -8,7 +8,6 @@
     "dev": "tsx backend/scripts/dev.ts",
     "dev:web": "vite --config frontend/vite.config.ts",
     "dev:server": "tsx watch backend/src/index.ts",
-    "dev:db": "tsx backend/scripts/embedded-db.ts",
     "db:push": "drizzle-kit push --config backend/drizzle.config.ts && tsx backend/scripts/ensure-integrity.ts",
     "db:seed": "tsx backend/src/seed.ts",
     "build": "npm run build:server && npm run build:web",
@@ -59,7 +58,6 @@
     "@vitejs/plugin-react": "^6.0.4",
     "concurrently": "^9.2.1",
     "drizzle-kit": "^0.31.11",
-    "embedded-postgres": "18.4.0-beta.17",
     "oxlint": "^1.75.0",
     "pg": "^8.23.1",
     "supertest": "^7.1.4",
@@ -71,7 +69,6 @@
     "wait-on": "^9.0.1"
   },
   "allowScripts": {
-    "@embedded-postgres/linux-x64@18.4.0-beta.17": true,
     "esbuild@0.28.2": true
   }
 }

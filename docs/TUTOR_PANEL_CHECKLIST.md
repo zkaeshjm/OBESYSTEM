@@ -30,8 +30,8 @@
 
 ## Verification update — 2026-11-05
 
-- Full verification executed on a PostgreSQL-capable workstation. The 2026-11-04 environment blocker (embedded PostgreSQL could not
-  switch UID/GID in a container) no longer applies; PostgreSQL 18.4 runs on port 5433 and both disposable test databases migrate cleanly.
+- Full verification uses the installed system PostgreSQL service on port 5432. Application and test scripts do not start a second
+  PostgreSQL server; disposable test databases are hosted by the same system service.
 - Playwright test-code defects were found and fixed (selectors, publish/approve scoping, dialog Close ambiguity, missing tab click,
   403-message regex). No application defect was found by any executed suite. See `TUTOR_PANEL_TEST_REPORT.md` for the fix list.
 - No migration was added during this pass. Existing additive migrations remain unchanged and were applied to both test databases.

@@ -60,7 +60,6 @@ backend/
 │   ├── services/            attainment policy/engine and deadline reminders
 │   ├── seed.ts              development data and persisted demonstration evidence
 │   └── types/express.d.ts   Express Request.user type augmentation
-├── scripts/embedded-db.ts   local embedded PostgreSQL launcher
 └── tests/                   Vitest tests, fixtures and database global setup
 ```
 

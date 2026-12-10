@@ -2,7 +2,7 @@
 
 > Audit date: 2026-11-05 · Audit scope: Admin Panel + cross-role integration with the verified Tutor/Student panels.
 > Baseline before this pass: `npm test` 60/60 integration, `npm run test:unit` 20/20, browser 19/19 (see `TUTOR_PANEL_TEST_REPORT.md`).
-> Environment note: system Node.js is 18.19.1; all commands ran with portable **Node v22.23.4** (`~/.local/opt/node-v22.23.4-linux-x64`) prefixed to PATH. The embedded PostgreSQL filesystem probe + `~/.local/share/obe-pg/` fallback (required on the NTFS `/media/saad/Data1` mount) is preserved.
+> Environment note: system Node.js is 18.19.1; all commands ran with portable **Node v22.23.4** (`~/.local/opt/node-v22.23.4-linux-x64`) prefixed to PATH. Database access now uses the installed system PostgreSQL service; no embedded server fallback is used.
 
 ## 1. Method
 

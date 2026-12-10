@@ -1,7 +1,7 @@
 import { connect } from 'node:net';
 import concurrently from 'concurrently';
 import { env } from '../src/config/env.js';
-import { openDatabase } from './database.js';
+import { verifyDatabaseConnection } from './database.js';
 
 const webPort = 5173;
 
@@ -31,19 +31,15 @@ async function dev() {
     throw new Error(`Port ${occupied.join(' and port ')} already in use. Stop the process using the port before starting another dev stack.`);
   }
 
-  const cluster = await openDatabase(new URL(env.DATABASE_URL));
-  try {
-    const { result } = concurrently(
-      [
-        { command: 'npm run dev:server', name: 'api', prefixColor: 'magenta' },
-        { command: 'npm run dev:web', name: 'web', prefixColor: 'green' },
-      ],
-      { killOthersOn: ['failure', 'success'] },
-    );
-    await result.catch(() => { process.exitCode = 1; });
-  } finally {
-    await cluster?.stop();
-  }
+  await verifyDatabaseConnection(new URL(env.DATABASE_URL));
+  const { result } = concurrently(
+    [
+      { command: 'npm run dev:server', name: 'api', prefixColor: 'magenta' },
+      { command: 'npm run dev:web', name: 'web', prefixColor: 'green' },
+    ],
+    { killOthersOn: ['failure', 'success'] },
+  );
+  await result.catch(() => { process.exitCode = 1; });
 }
 
 dev().catch((error) => {

@@ -3,7 +3,7 @@
 > **Audit date:** 2026-11-05
 > **System:** OBE Management System 1.0.0
 > **Scope:** authentication, identities, PostgreSQL relationships, Administrator/Tutor/Student panels, cross-role academic workflows, authorization, security, UI reliability, automated regression and repository readiness
-> **Execution environment:** portable Node.js 22.23.4; embedded PostgreSQL 18.4 on port 5433; real headed Google Chrome through Playwright
+> **Current execution environment:** system PostgreSQL 16.16 on port 5432; the former embedded server has been retired.
 > **Evidence rule:** results under “Newly executed” were run during this audit. Older figures are retained only as historical context.
 
 ---
@@ -54,7 +54,7 @@ flowchart LR
 ### 2.2 Persistence and environment safety
 
 - Development uses database `obe`; integration and browser suites use disposable `obe_test` and `obe_e2e` databases.
-- The embedded PostgreSQL launcher probes filesystem permission behavior and falls back from the NTFS/FUSE workspace to `~/.local/share/obe-pg/`. That safeguard remains intact.
+- Development, integration tests, and browser tests connect to the installed system PostgreSQL service. No application or test script starts another server.
 - Nine migrations were inspected. Searches for destructive migration statements confirmed there are no `DROP TABLE`, `DROP SCHEMA`, `DROP DATABASE`, `TRUNCATE` or `DELETE FROM` operations. Matches for the word `DELETE` are foreign-key `ON DELETE` actions or enum text.
 - The development database existed but had never been provisioned because earlier PostgreSQL startup failed on the NTFS mount. The schema deployment workflow created the absent schema and the existing seed installed the documented demonstration data. No existing academic row was deleted or overwritten.
 

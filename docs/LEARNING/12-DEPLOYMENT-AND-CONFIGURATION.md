@@ -27,7 +27,6 @@ marker.
 | `dev` | `concurrently` database/API/web | local development |
 | `dev:web` | `vite` | frontend dev server |
 | `dev:server` | `tsx watch backend/src/index.ts` | backend watch mode |
-| `dev:db` | `tsx backend/scripts/embedded-db.ts` | local PostgreSQL helper |
 | `db:push` | `drizzle-kit push` | synchronize the Drizzle schema with PostgreSQL |
 | `db:seed` | `tsx backend/src/seed.ts` | seed development data |
 | `build` | server build then web build | production compilation |

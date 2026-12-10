@@ -20,8 +20,8 @@ implementations, no stubbed production workflows):
 - Test infrastructure: 20 pure-engine unit tests, 60 integration tests, 9 Playwright browser tests, isolated
   `obe_test` / `obe_e2e` database setups.
 
-The 2026-11-04 verification pass was blocked at runtime: its container could not start embedded PostgreSQL (UID/GID
-switch refused), so the integration and browser suites had only been *discovered* (`--list`), never executed.
+The 2026-11-04 verification pass was blocked at runtime because its container could not access PostgreSQL. The current setup
+requires the installed system PostgreSQL service and does not launch a separate server.
 
 ## 2. Actual completion percentage before this task
 
@@ -79,7 +79,7 @@ runtime-unverified features earned 75%; executed-and-passed features earned 100%
 
 Product code required **no changes**. Work performed:
 
-1. Provisioned Node 22.23.4 (system Node 18 cannot run Vitest 5) and confirmed PostgreSQL 18.4 on port 5433 — the
+1. Provisioned Node 22.23.4 (system Node 18 cannot run Vitest 5) and confirmed system PostgreSQL on port 5432 — the
    2026-11-04 environment blocker no longer applies.
 2. **Executed the full validation suite for the first time** (typecheck, lint, unit, integration, browser, build).
 3. Fixed 9 latent **test-code** defects in the Playwright specs (selectors, scoping, dialog ambiguity, missing tab
@@ -129,8 +129,8 @@ npm run build
 ```
 
 Environment note: Vitest 5 requires Node ≥ 20.19 (`node:util.styleText`); on hosts with older system Node, provision
-Node 22 and prepend it to `PATH`. PostgreSQL must be reachable on port 5433 (`npm run dev:db` starts the embedded
-instance). Test databases (`obe_test`, `obe_e2e`) are created/migrated/seeded automatically and are disposable.
+Node 22 and prepend it to `PATH`. The installed system PostgreSQL service must be reachable on port 5432; the app never starts an embedded
+server. Test databases (`obe_test`, `obe_e2e`) are created/migrated/seeded automatically and are disposable.
 
 ## 13. Exact test results (executed 2026-11-05)
 

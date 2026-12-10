@@ -112,7 +112,6 @@ This is a path-oriented index. Detailed behavior is expanded in the numbered lea
 | `backend/src/services/attainment-service.ts` | evidence loading + persistence |
 | `backend/src/services/deadline-reminders.ts` | reminder job |
 | `backend/src/seed.ts` | development seed |
-| `backend/scripts/embedded-db.ts` | local PostgreSQL process |
 
 ## Database and tests
 

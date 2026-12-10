@@ -1,6 +1,13 @@
 import { defineConfig, devices } from '@playwright/test';
+import 'dotenv/config';
 
-const e2eDatabaseUrl = 'postgresql://postgres:postgres@localhost:5433/obe_e2e?schema=public';
+const e2eUrl = new URL(
+  process.env.E2E_DATABASE_URL ||
+    process.env.DATABASE_URL ||
+    'postgresql://postgres:postgres@localhost:5432/obe',
+);
+if (!process.env.E2E_DATABASE_URL) e2eUrl.pathname = '/obe_e2e';
+const e2eDatabaseUrl = e2eUrl.toString();
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -35,6 +42,7 @@ export default defineConfig({
       env: {
         NODE_ENV: 'test',
         DATABASE_URL: e2eDatabaseUrl,
+        E2E_DATABASE_URL: e2eDatabaseUrl,
         JWT_ACCESS_SECRET: 'e2e-only-secret-at-least-32-characters-long',
         CLIENT_ORIGIN: 'http://localhost:5173',
         PORT: '4000',

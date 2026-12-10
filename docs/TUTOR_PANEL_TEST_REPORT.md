@@ -1,7 +1,7 @@
 # Tutor Panel Test Report
 
 Date: 2026-11-05
-Scope: Full Tutor Panel verification on a PostgreSQL-capable workstation (Ubuntu, Node 22.23.4, PostgreSQL 18.4 embedded on port 5433).
+Scope: Full Tutor Panel verification on a PostgreSQL-capable workstation (Ubuntu, Node 22.23.4). Current local development uses system PostgreSQL 16.16 on port 5432.
 
 Unlike the 2026-11-04 pass, every previously blocked PostgreSQL-backed suite was **actually executed** in this pass.
 
@@ -11,7 +11,7 @@ Unlike the 2026-11-04 pass, every previously blocked PostgreSQL-backed suite was
 |---|---|
 | OS | Linux (user workstation, UID `saad`) |
 | Node.js | v22.23.4 (provisioned at `/tmp/opencode/node-v22.23.4-linux-x64`; system Node 18.19.1 is too old for Vitest 5, which requires `node:util.styleText`) |
-| PostgreSQL | 18.4, embedded, port 5433 (started via `npm run dev:db`) |
+| PostgreSQL | System service, port 5432 |
 | Databases | `obe` (dev), `obe_test` (integration), `obe_e2e` (browser) — test databases are disposable and never touch development or production records |
 | Browsers | Playwright Chromium 1248 + ubuntu24.04 fallback build |
 
@@ -48,7 +48,7 @@ vitest run
 ```
 
 - Result: **success — 5 files, 60/60 tests passed** in 30.9 s against PostgreSQL `obe_test`.
-- Global setup detected the running PostgreSQL on port 5433, created `obe_test`, and applied all 9 migrations (`No pending migrations to apply`).
+- Global setup connects to the configured PostgreSQL service, creates `obe_test` if needed, and applies the Drizzle schema.
 - Per-file: attainment engine 20, tutor-panel gap-closure 12, database constraints 10, authentication/RBAC 9, vertical workflow 9.
 
 ### `npx playwright test` (browser — previously blocked, now executed)

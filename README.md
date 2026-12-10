@@ -21,20 +21,33 @@ A comprehensive full-stack OBE management system featuring role-based access con
 ### Prerequisites
 - Node.js 22 LTS or newer
 - npm
+- System PostgreSQL 16 or newer
 
 ### Local development
 Run these commands from the repository root.
+
+The app connects only to the installed system PostgreSQL service; it never
+starts a second, embedded server. Create a database role and the development
+database once, then set `DATABASE_URL` in `.env` to that role's credentials:
+
+```bash
+sudo -u postgres createuser --login --pwprompt obe_app
+sudo -u postgres createdb --owner=obe_app obe
+cp .env.example .env
+```
+
+Set `DATABASE_URL` in `.env` to the password entered for `obe_app` before running setup.
 
 ```bash
 npm run setup
 npm run dev
 ```
 
-`npm run setup` installs dependencies, creates `.env` on the first run, pushes the Drizzle schema to PostgreSQL, and seeds the demo data. It starts PostgreSQL when needed for setup and stops the instance it started when finished. Re-running setup preserves your `.env` and existing accounts.
+`npm run setup` installs dependencies, creates `.env` on the first run, verifies the configured system database, pushes the Drizzle schema, and seeds demo data. It never starts or stops PostgreSQL. Re-running setup preserves your `.env` and existing accounts.
 
 Open the app at `http://localhost:5173` and sign in with `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` from `.env`.
 
-`npm run dev` uses the configured PostgreSQL database and starts it if needed. Use Ctrl+C in the running terminal to stop the stack before starting another.
+`npm run dev` verifies and uses the configured system PostgreSQL database. Use Ctrl+C in the running terminal to stop the app stack.
 
 ### Build & Production
 ```bash
@@ -54,9 +67,10 @@ npm run build
 ```
 
 `tests/e2e/` contains Playwright browser tests that exercise the frontend, API, and
-PostgreSQL together using an isolated database. The Playwright configuration defaults to headed installed Google Chrome. Integration
-and browser suites use disposable `obe_test` and `obe_e2e` databases rather than the
-development database.
+PostgreSQL together using isolated databases on the same configured PostgreSQL
+server. The Playwright configuration defaults to headed installed Google Chrome.
+Integration and browser suites use `obe_test` and `obe_e2e`, not the development
+database.
 
 ## Continuous Integration
 

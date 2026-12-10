@@ -82,7 +82,7 @@ history reads retain every prior definition.
 ## Migration
 
 ```bash
-npm run dev:db   # PostgreSQL on port 5433
+# Start the installed system PostgreSQL service before setup.
 npm run db:push
 npm run db:seed  # optional; never overwrites a production database
 ```

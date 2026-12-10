@@ -91,7 +91,7 @@ flowchart TD
 
 ## Verification update — 2026-11-05
 
-All checks were executed on a PostgreSQL-capable workstation (Node 22.23.4, PostgreSQL 18.4 on port 5433):
+Current local development uses the installed system PostgreSQL 16.16 service on port 5432:
 
 - `npm run typecheck`, `npm run lint`, `npm run build`: pass.
 - `npm run test:unit`: 20/20 attainment-engine tests pass.

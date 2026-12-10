@@ -69,7 +69,7 @@ No schema, migration, authorization or calculation defect was found in the Admin
 ## 4. Environment constraints honored
 
 - System Node.js 18 was untouched; portable Node v22.23.4 prefixed to PATH for every command.
-- The embedded PostgreSQL launcher keeps its filesystem-permission probe + `~/.local/share/obe-pg/` fallback (NTFS/FUSE mount cannot hold a PG cluster — any regression would resurface as “Embedded PostgreSQL exited (1)”).
+- Development and test commands use the installed system PostgreSQL service; no embedded launcher or second local cluster is used.
 - No database was truncated outside the disposable test DBs; `obe_e2e`/`obe_test` are created and re-seeded by the existing test global setups.
 - No Git operations were performed.
 
